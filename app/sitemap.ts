@@ -1,4 +1,5 @@
 import { ZODIAC_2027 } from "@/lib/newyear/zodiac-2027";
+import { bornYearList } from "@/lib/newyear/born-year-2027";
 // app/sitemap.ts
 import { MetadataRoute } from 'next';
 import { supabase } from '@/app/lib/supabase';
@@ -90,6 +91,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,
+    })),
+    // 년생별 2027 신년운세 (/newyear/born/1945 ~ 2015)
+    ...bornYearList().map((y) => ({
+      url: `${baseUrl}/newyear/born/${y}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
     })),
     {
       url: `${baseUrl}/lock`,

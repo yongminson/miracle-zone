@@ -12,6 +12,7 @@ import { MenuTabs } from "@/components/layout/MenuTabs";
 import { ZODIAC_2027 } from "@/lib/newyear/zodiac-2027";
 import { WeekLuck } from "@/components/calendar/WeekLuck";
 import { ShareCardButton } from "./ShareCardButton";
+import { KakaoShareButton } from "@/components/share/KakaoShareButton";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { newYearMonthReason, newYearYearReason } from "@/lib/newyear/newyear-reason";
 
@@ -473,6 +474,16 @@ function ResultView({
 
       {/* 상세 풀이(유료) — 결제 전에는 안내, 결제 후에는 풀이 */}
       {detailSlot}
+
+      {/* 웹: 카톡 공유(11월 공유 0건 → 가장 익숙한 노란 버튼). 앱·토스에서는 컴포넌트가 스스로 숨는다 */}
+      <KakaoShareButton
+        feature="newyear"
+        path="/newyear"
+        title={`2027 정미년, 나는 "${result.title}"`}
+        description="너의 2027년은 어떤 해일까? 생년월일만 넣으면 무료로 볼 수 있어요."
+        buttonTitle="내 2027년 운세 보기"
+        label="카카오톡으로 친구에게 보내기"
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <button

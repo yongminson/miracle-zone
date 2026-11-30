@@ -6,6 +6,8 @@ import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { MenuTabs } from "@/components/layout/MenuTabs";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { KakaoShareButton } from "@/components/share/KakaoShareButton";
+import { BORN_YEAR_MAX, BORN_YEAR_MIN } from "@/lib/newyear/born-year-2027";
 import { ZODIAC_2027, findZodiac, zodiacBirthYears, zodiacMonths } from "@/lib/newyear/zodiac-2027";
 
 /**
@@ -128,6 +130,18 @@ export default async function ZodiacNewYearPage({ params }: Props) {
           </Link>
         </section>
 
+        <div className="mt-4">
+          <KakaoShareButton
+            feature="zodiac"
+            path={`/newyear/${z.slug}`}
+            title={`2027 ${z.animal}띠 운세 — ${z.keyword}`}
+            description={`${z.animal}띠 좋은 달 ${months.good.map((m) => `${m}월`).join("·")}, 조심할 달 ${months.caution.map((m) => `${m}월`).join("·") || "없음"}. 무료로 확인해 보세요.`}
+            buttonTitle={`${z.animal}띠 운세 보기`}
+            imagePath={`/images/zodiac-${z.slug}.png`}
+            label={`${z.animal}띠 가족·친구에게 카톡으로 보내기`}
+          />
+        </div>
+
         {/* 띠 운세를 읽은 웹 손님에게 앱(매일 아침 알림)을 권한다 — 앱 손님이 훨씬 자주 다시 온다 */}
         <div className="mt-6">
           <AppInstallCta place="zodiac" />
@@ -136,11 +150,22 @@ export default async function ZodiacNewYearPage({ params }: Props) {
         <section className="mt-6">
           <h2 className="text-sm font-bold text-white/80">{z.animal}띠 출생 연도 · 2027년 나이</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {years.map((y) => (
-              <span key={y.year} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/60">
-                {y.year}년생 · {y.age}세
-              </span>
-            ))}
+            {years.map((y) =>
+              y.year >= BORN_YEAR_MIN && y.year <= BORN_YEAR_MAX ? (
+                // 년생별 페이지(/newyear/born/1990)로 이어 준다 — 검색 엔진이 년생 페이지를 찾는 길이기도 하다
+                <Link
+                  key={y.year}
+                  href={`/newyear/born/${y.year}`}
+                  className="rounded-full border border-rose-400/25 bg-rose-500/[0.06] px-2.5 py-1 text-[11px] text-rose-100/80 hover:border-rose-300/50"
+                >
+                  {y.year}년생 · {y.age}세
+                </Link>
+              ) : (
+                <span key={y.year} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/60">
+                  {y.year}년생 · {y.age}세
+                </span>
+              ),
+            )}
           </div>
           <p className="mt-2 text-[11px] text-white/35">나이는 2027년 연 나이(2027 − 출생 연도)예요. 만 나이는 생일 전이면 한 살 적어요. 띠는 설날·입춘 무렵에 바뀌어서, 1~2월생은 앞 해의 띠일 수 있어요.</p>
         </section>
