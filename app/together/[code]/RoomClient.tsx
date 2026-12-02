@@ -367,7 +367,8 @@ export function RoomClient({ code }: { code: string }) {
                 onClick={() => void logEvent("group_next_click", { to: "newyear" })}
                 className="mt-3 block rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 px-4 py-3.5 text-center text-sm font-bold text-white"
               >
-                🐑 내 2027년 운세 보기 (무료 · 방금 넣은 생일로)
+                🐑 내 2027년 운세 무료로 보기
+                <span className="mt-0.5 block text-[11px] font-normal text-white/85">방금 넣은 생일로 바로 볼 수 있어요</span>
               </Link>
               <Link
                 href="/tools?tab=match&utm_source=together&utm_medium=cta"
