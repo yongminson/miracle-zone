@@ -19,9 +19,18 @@ const WEALTH = ["정재", "편재"];
 const OUTPUT = ["식신", "상관"];
 const OFFICER = ["정관", "편관"];
 
-// 엔진이 달 한 줄에 붙이는 문장으로 일지 합·충을 알아본다(newyear-engine.ts 와 같은 문구)
+// 예전(12/3 이전) 결과는 relation 이 없어 달 한 줄의 문구로 일지 합·충을 알아봤다 — 그런 결과에만 쓰는 대비책
 export const HARMONY_MARK = "사람 운이 따라";
 export const CLASH_MARK = "이동·변동";
+
+/** 일지와 합인 달인가 — 엔진 계산값(relation)을 먼저 본다. 문구가 바뀌어도 핵심 달이 흔들리지 않게(12/3) */
+export function isHarmonyMonth(m: NewYearMonth): boolean {
+  return m.relation !== undefined ? m.relation === "harmony" : m.line.includes(HARMONY_MARK);
+}
+/** 일지와 충인 달인가 */
+export function isClashMonth(m: NewYearMonth): boolean {
+  return m.relation !== undefined ? m.relation === "clash" : m.line.includes(CLASH_MARK);
+}
 
 function pick(months: NewYearMonth[], test: (m: NewYearMonth) => boolean, limit = 2): number[] {
   return months
@@ -39,7 +48,7 @@ export function newYearKeyMonths(result: NewYearResult, gender: NewYearGender): 
 
   const spouseStar = gender === "female" ? OFFICER : WEALTH;
   // 일지 합을 먼저, 그다음 배우자 별
-  const harmony = pick(months, (m) => m.line.includes(HARMONY_MARK));
+  const harmony = pick(months, isHarmonyMonth);
   const love = harmony.length >= 2
     ? harmony
     : [...harmony, ...pick(months, (m) => spouseStar.includes(m.tenGod) && !harmony.includes(m.month), 2 - harmony.length)].sort((a, b) => a - b);
@@ -47,7 +56,7 @@ export function newYearKeyMonths(result: NewYearResult, gender: NewYearGender): 
   const officer = pick(months, (m) => OFFICER.includes(m.tenGod));
   const work = officer.length >= 2
     ? officer
-    : [...officer, ...pick(months, (m) => m.line.includes(CLASH_MARK) && !officer.includes(m.month), 2 - officer.length)].sort((a, b) => a - b);
+    : [...officer, ...pick(months, (m) => isClashMonth(m) && !officer.includes(m.month), 2 - officer.length)].sort((a, b) => a - b);
 
   return { money, love, work };
 }

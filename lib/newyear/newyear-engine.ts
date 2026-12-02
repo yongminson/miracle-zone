@@ -172,18 +172,73 @@ const YEAR_TEXT: Record<string, YearText> = {
   },
 };
 
-/** 각 달의 천간이 내 일간에게 어떤 십성인지에 따른 한 줄 */
-const MONTH_TEXT: Record<string, { line: string; base: number }> = {
-  비견: { line: "주변과 손잡으면 힘이 커지는 달. 혼자 떠안지 마세요.", base: 68 },
-  겁재: { line: "지출과 경쟁이 늘기 쉬운 달. 돈 거래는 한 번 더 확인하세요.", base: 58 },
-  식신: { line: "하고 싶던 일을 시작하기 좋은 달. 즐기는 만큼 결과가 따라옵니다.", base: 82 },
-  상관: { line: "아이디어는 넘치지만 말이 앞서기 쉬운 달. 한 박자 쉬고 말하세요.", base: 64 },
-  편재: { line: "뜻밖의 기회와 수입이 보이는 달. 욕심은 반만 내세요.", base: 78 },
-  정재: { line: "성실함이 보상받는 달. 모으고 정리하기 좋습니다.", base: 80 },
-  편관: { line: "책임과 압박이 커지는 달. 무리하지 말고 컨디션부터 챙기세요.", base: 60 },
-  정관: { line: "노력이 인정받는 달. 약속과 규칙을 지키면 평판이 오릅니다.", base: 76 },
-  편인: { line: "혼자 생각할 시간이 필요한 달. 배움과 계획에 좋습니다.", base: 62 },
-  정인: { line: "도움의 손길이 닿는 달. 계약·문서 일이 순조롭습니다.", base: 75 },
+/**
+ * 각 달의 천간이 내 일간에게 어떤 십성인지에 따른 한 줄 (12/3 손님 지적으로 고침).
+ * - lines: 한 해에 같은 십성이 두 번 나오면(예: 1월·11월) 두 번째 달은 두 번째 문장을 쓴다 — 같은 문장 반복 금지.
+ * - harmony/clash: 그 달 지지가 일지와 합·충일 때 붙이는 끝 문장. 십성 문장과 어긋나지 않게 십성마다 따로 쓴다
+ *   (예전엔 "사람 운이 따라 만남과 협력은 잘 풀립니다"를 모든 달에 똑같이 붙여 "혼자 생각할 시간" 뒤에도 붙었다).
+ */
+const MONTH_TEXT: Record<string, { lines: [string, string]; harmony: string; clash: string; base: number }> = {
+  비견: {
+    lines: ["주변과 손잡으면 힘이 커지는 달. 혼자 떠안지 마세요.", "비슷한 처지의 사람과 정보를 나누면 길이 보이는 달. 경쟁보다 협력을 고르세요."],
+    harmony: "마음 맞는 동료가 생겨 함께하는 일이 잘 풀립니다.",
+    clash: "다만 생활에 변동이 생기기 쉬우니 가까운 사람과 역할부터 나눠 두세요.",
+    base: 68,
+  },
+  겁재: {
+    lines: ["지출과 경쟁이 늘기 쉬운 달. 돈 거래는 한 번 더 확인하세요.", "남과 비교하다 무리하기 쉬운 달. 나갈 돈의 한도를 먼저 정하세요."],
+    harmony: "경쟁 속에서도 손잡을 사람이 생기니 혼자 버티지 마세요.",
+    clash: "이동·변동까지 겹치기 쉬우니 큰돈이 드는 결정은 미루세요.",
+    base: 58,
+  },
+  식신: {
+    lines: ["하고 싶던 일을 시작하기 좋은 달. 즐기는 만큼 결과가 따라옵니다.", "손에 익은 재주가 빛나는 달. 작게라도 만들어 보여 주세요."],
+    harmony: "함께 즐길 사람이 곁에 있어 새 일이 더 수월합니다.",
+    clash: "다만 이사·이직 같은 변동이 끼기 쉬우니 일을 크게 벌이지는 마세요.",
+    base: 82,
+  },
+  상관: {
+    lines: ["아이디어는 넘치지만 말이 앞서기 쉬운 달. 한 박자 쉬고 말하세요.", "바꾸고 싶은 것이 많아지는 달. 불만은 제안으로 바꿔 전하세요."],
+    harmony: "내 생각을 알아주는 사람이 있어 제안이 받아들여지기 쉽습니다.",
+    clash: "자리나 환경이 바뀌기 쉬운 때라 윗사람과의 중요한 이야기는 글로 정리해 전하세요.",
+    base: 64,
+  },
+  편재: {
+    lines: ["뜻밖의 기회와 수입이 보이는 달. 욕심은 반만 내세요.", "돈과 사람이 함께 움직이는 달. 기회가 오면 조건부터 따져 보세요."],
+    harmony: "사람을 통해 들어오는 기회가 많으니 소개를 가볍게 넘기지 마세요.",
+    clash: "다만 변동이 커서 들어온 만큼 나가기 쉬우니 큰 지출은 다음 달로 미루세요.",
+    base: 78,
+  },
+  정재: {
+    lines: ["성실함이 보상받는 달. 모으고 정리하기 좋습니다.", "꾸준히 해 온 일이 수입으로 돌아오는 달. 고정 지출을 점검하기 좋습니다."],
+    harmony: "믿을 만한 사람과의 거래가 순조롭습니다.",
+    clash: "다만 이동·변동으로 예상 못 한 지출이 생기기 쉬우니 여윳돈을 남겨 두세요.",
+    base: 80,
+  },
+  편관: {
+    lines: ["책임과 압박이 커지는 달. 무리하지 말고 컨디션부터 챙기세요.", "갑작스러운 일과 요구가 몰리는 달. 할 일의 순서부터 정하세요."],
+    harmony: "도와줄 사람이 있으니 혼자 다 짊어지지 마세요.",
+    clash: "이동·변동까지 겹치기 쉬우니 큰 결정은 미루고 몸부터 챙기세요.",
+    base: 60,
+  },
+  정관: {
+    lines: ["노력이 인정받는 달. 약속과 규칙을 지키면 평판이 오릅니다.", "맡은 일의 결과가 드러나는 달. 해 온 일을 정리해 보여 주세요."],
+    harmony: "윗사람·조직과 손발이 잘 맞아 일이 순조롭습니다.",
+    clash: "다만 자리 이동이나 변동이 생기기 쉬우니 서두르지 마세요.",
+    base: 76,
+  },
+  편인: {
+    lines: ["혼자 생각할 시간이 필요한 달. 배움과 계획에 좋습니다.", "직감이 날카로워지는 달. 공부하거나 전문성을 쌓기 좋습니다."],
+    harmony: "혼자 세운 계획을 믿을 만한 사람에게 보여 주면 길이 넓어집니다.",
+    clash: "다만 변동이 생기면 걱정이 커지기 쉬우니 큰 결정은 미루고 생각을 글로 정리하세요.",
+    base: 62,
+  },
+  정인: {
+    lines: ["도움의 손길이 닿는 달. 계약·문서 일이 순조롭습니다.", "배움과 자격에 운이 따르는 달. 필요한 도움은 먼저 청하세요."],
+    harmony: "귀인을 만나기 쉬워 소개와 추천이 힘이 됩니다.",
+    clash: "다만 서류·집 문제에 변동이 생기기 쉬우니 내용을 꼼꼼히 확인하세요.",
+    base: 75,
+  },
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -278,18 +333,24 @@ export function calculateNewYear(input: {
 
   // ── 달마다 (양력 15일은 어느 해든 절기로 나뉜 달의 한가운데에 들어간다) ──
   const months: NewYearMonth[] = [];
+  const seenTenGod: Record<string, number> = {};
   for (let month = 1; month <= 12; month += 1) {
     const ganji = Solar.fromYmdHms(NEWYEAR.year, month, 15, 12, 0, 0).getLunar().getEightChar().getMonth();
     const monthTenGod = tenGodForStem(dayStem, ganji[0]);
     const base = MONTH_TEXT[monthTenGod];
+    const nth = seenTenGod[monthTenGod] ?? 0;
+    seenTenGod[monthTenGod] = nth + 1;
     let score = base.base;
-    let line = base.line;
+    let line = base.lines[Math.min(nth, 1)];
+    let relation: NewYearMonth["relation"] = null;
     if (CLASH[dayBranch] === ganji[1]) {
       score -= 14;
-      line += " 다만 이동·변동이 생기기 쉬우니 큰 결정은 미루세요.";
+      line += ` ${base.clash}`;
+      relation = "clash";
     } else if (isHarmony(dayBranch, ganji[1])) {
       score += 8;
-      line += " 사람 운이 따라 만남과 협력은 잘 풀립니다.";
+      line += ` ${base.harmony}`;
+      relation = "harmony";
     }
     months.push({
       month,
@@ -298,6 +359,7 @@ export function calculateNewYear(input: {
       score: clamp(score, 40, 95),
       line,
       tag: null,
+      relation,
     });
   }
 

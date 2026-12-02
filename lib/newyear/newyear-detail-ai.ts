@@ -6,7 +6,7 @@ import type {
   NewYearDetailMonth,
   NewYearResult,
 } from "./newyear-types";
-import { keyMonthsForPrompt, newYearKeyMonths } from "./newyear-keys";
+import { isClashMonth, isHarmonyMonth, keyMonthsForPrompt, newYearKeyMonths, type NewYearKeyMonths } from "./newyear-keys";
 import { PAID_FAST_MODEL, aiOptions } from "../ai/models";
 
 /**
@@ -41,6 +41,7 @@ const SYSTEM_PROMPT = `당신은 한국 명리학에 밝은 상담가입니다. 
 8. 특이 사항(삼재·충·합)이 있으면 총평과 관련 영역·달에서 반드시 짚고, 어떻게 대비할지 알려 줍니다.
 9. 영역 풀이에는 그 영역에 특히 좋은 달이나 조심할 달이 있으면 몇 월인지 짚어 줍니다.
 10. [핵심 달]은 결제 전 화면에서 "이 달을 알려 드린다"고 약속한 달입니다. 재물(money)에는 "돈이 움직이는 달", 연애·관계(love)에는 "인연·사람 운이 열리는 달", 직장·학업(work)에는 "일·이동 신호가 오는 달"을 반드시 몇 월인지 밝히고, 그 달에 무엇을 하면 좋은지 구체적으로 씁니다. 해당 달의 months 풀이에서도 같은 주제를 짚습니다. "없음"이면 그 영역에서 억지로 달을 만들지 않습니다.
+   영역 풀이(summary·doThis)에서 그 주제의 "좋은 시기·기회"로 제시하는 달은 그 영역의 핵심 달만 씁니다. 예) 일·이동 신호가 6·7월이면 이직·승진·평가의 기회를 9월이나 12월로 쓰지 않습니다. 다른 달은 avoid 에서 조심할 달로만 짚을 수 있습니다.
 11. 조심할 달은 months 풀이의 avoid 에 "그 달에 하지 말아야 할 일"을 구체적인 행동으로 씁니다.
 12. 달마다 [월별 계산]의 십성 뜻을 생활 말로 풀어 그 달 이야기의 근거로 씁니다(십성 이름은 쓰지 않습니다).
    정재=월급·고정 수입·저축, 편재=부수입·거래·큰돈이 들고 남, 식신=재능·먹고사는 일·몸을 쓰는 활동, 상관=말·표현·이직 욕구·윗사람과 부딪힘,
@@ -74,7 +75,7 @@ function describeInput(input: NewYearDetailInput, result: NewYearResult): string
   const months = result.months
     .map(
       (m) =>
-        `${m.month}월: 십성 ${m.tenGod}, 점수 ${m.score}${m.tag === "good" ? " (좋은 달)" : m.tag === "caution" ? " (조심할 달)" : ""} — ${m.line}`,
+        `${m.month}월: 십성 ${m.tenGod}, 점수 ${m.score}${m.tag === "good" ? " (좋은 달)" : m.tag === "caution" ? " (조심할 달)" : ""}${isHarmonyMonth(m) ? ", 일지와 합" : isClashMonth(m) ? ", 일지와 충" : ""} — ${m.line}`,
     )
     .join("\n");
   const flags = result.flags.length
@@ -156,9 +157,10 @@ export async function generateNewYearDetail(
     { role: "user", content: describeInput(input, result) },
   ];
 
+  const keys = newYearKeyMonths(result, input.gender);
   let detail: NewYearDetail | null = null;
   const startedAt = Date.now();
-  // 뻔한 말·돈 조언이 섞이면 한 번만 고쳐 쓰게 한다(최대 2회 호출)
+  // 뻔한 말·돈 조언이 섞이거나 영역 풀이가 핵심 달과 다른 달을 말하면 한 번만 고쳐 쓰게 한다(최대 2회 호출)
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const completion = await openai.chat.completions.create({
       model: MODEL,
@@ -176,17 +178,47 @@ export async function generateNewYearDetail(
     }
     detail = normalize(parsed, result);
     const found = bannedPhrasesIn(detail);
-    // 첫 답이 30초를 넘겼으면 고쳐 쓰지 않고 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다 — 12/3 빠른 모델로 바꾸며 40초→30초)
-    if (found.length === 0 || attempt === 1 || Date.now() - startedAt > 30_000) return detail;
+    const offMonths = offKeyMonthsIn(detail, keys, result.cautionMonths);
+    if (attempt === 1 || (found.length === 0 && offMonths.length === 0)) return detail;
+    // 뻔한 말만 있고 첫 답이 30초를 넘겼으면 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다).
+    // 핵심 달과 어긋난 건 화면의 핵심 달 표와 말이 달라지므로 시간이 걸려도 고친다(12/3 손님 지적).
+    if (offMonths.length === 0 && Date.now() - startedAt > 30_000) return detail;
+    const asks = [
+      found.length ? `다음 표현이 들어갔습니다: ${found.join(", ")}. 이 표현을 모두 빼고, 그 자리를 실제로 해 볼 수 있는 구체적인 행동으로 바꿉니다.` : "",
+      ...offMonths,
+    ].filter(Boolean);
     messages.push(
       { role: "assistant", content },
       {
         role: "user",
-        content: `다음 표현이 들어갔습니다: ${found.join(", ")}. 이 표현을 모두 빼고, 그 자리를 실제로 해 볼 수 있는 구체적인 행동으로 바꿔 같은 JSON 형식으로 전체를 다시 써 주세요. 계산 결과와 핵심 달은 그대로 지킵니다.`,
+        content: `${asks.join("\n")}\n고친 내용으로 같은 JSON 형식 전체를 다시 써 주세요. 계산 결과와 핵심 달은 그대로 지킵니다.`,
       },
     );
   }
   return detail as NewYearDetail;
+}
+
+/**
+ * 영역 풀이(재물·연애·직장)가 화면의 핵심 달 표와 다른 달을 "기회"로 말했는지 (12/3).
+ * summary·doThis 에 나온 "N월" 이 그 영역 핵심 달도, 조심할 달도 아니면 어긋난 것으로 본다(avoid 는 조심할 달을 짚는 칸이라 보지 않는다).
+ */
+const AREA_TOPIC: Record<string, keyof NewYearKeyMonths> = { money: "money", love: "love", work: "work" };
+const TOPIC_TITLE: Record<keyof NewYearKeyMonths, string> = { money: "돈이 움직이는 달", love: "인연·사람 운이 열리는 달", work: "일·이동 신호가 오는 달" };
+
+function offKeyMonthsIn(detail: NewYearDetail, keys: NewYearKeyMonths, caution: number[]): string[] {
+  const asks: string[] = [];
+  for (const area of detail.areas) {
+    const topic = AREA_TOPIC[area.key];
+    if (!topic || keys[topic].length === 0) continue;
+    const said = [...`${area.summary} ${area.doThis}`.matchAll(/(?<!\d)(1[0-2]|[1-9])월/g)].map((m) => Number(m[1]));
+    const off = [...new Set(said)].filter((n) => !keys[topic].includes(n) && !caution.includes(n));
+    if (off.length) {
+      asks.push(
+        `${area.label} 풀이에 ${off.join("·")}월이 나왔지만, 화면의 핵심 달 표에서 "${TOPIC_TITLE[topic]}"은 ${keys[topic].join("·")}월입니다. ${area.label} 풀이에서 시기는 ${keys[topic].join("·")}월로만 말합니다.`,
+      );
+    }
+  }
+  return asks;
 }
 
 // 규칙 13·14 — 결제한 사람이 "누구에게나 하는 말"로 느끼는 표현과 금융 조언

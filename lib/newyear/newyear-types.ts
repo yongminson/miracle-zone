@@ -21,6 +21,8 @@ export type NewYearMonth = {
   score: number;
   line: string;
   tag: "good" | "caution" | null;
+  /** 이 달 지지가 태어난 날 지지(일지)와 합인지 충인지 (12/3 추가 — 예전 저장 결과에는 없을 수 있다) */
+  relation?: "harmony" | "clash" | null;
 };
 
 export type NewYearResult = {

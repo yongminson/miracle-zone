@@ -1,5 +1,5 @@
 import type { NewYearMonth, NewYearResult } from "./newyear-types";
-import { CLASH_MARK, HARMONY_MARK } from "./newyear-keys";
+import { isClashMonth, isHarmonyMonth } from "./newyear-keys";
 
 /**
  * 신년운세 "왜 이런 결과인가요?" 한 줄 근거 (2026-11-15).
@@ -70,7 +70,7 @@ export function newYearMonthReason(month: NewYearMonth): string {
   const branch = month.ganjiKorean.slice(1, 2);
   const relation = TEN_GOD_RELATION[month.tenGod];
   let text = `${month.ganjiKorean}월 — ${stemLabel(stem)}${josa(STEM_INFO[stem]?.element ?? "", "이", "가")} 나에게 '${month.tenGod}'${relation ? `(${relation})` : ""}${TEN_GOD_MONTH_TONE[month.tenGod] ? ` → ${TEN_GOD_MONTH_TONE[month.tenGod]}` : ""}`;
-  if (month.line.includes(CLASH_MARK)) text += ` · 이 달의 '${branch}'${josa(branch, "이", "가")} 태어난 날 지지(일지)와 충(沖)`;
-  else if (month.line.includes(HARMONY_MARK)) text += ` · 이 달의 '${branch}'${josa(branch, "이", "가")} 태어난 날 지지(일지)와 합(合)`;
+  if (isClashMonth(month)) text += ` · 이 달의 '${branch}'${josa(branch, "이", "가")} 태어난 날 지지(일지)와 충(沖)`;
+  else if (isHarmonyMonth(month)) text += ` · 이 달의 '${branch}'${josa(branch, "이", "가")} 태어난 날 지지(일지)와 합(合)`;
   return text;
 }
