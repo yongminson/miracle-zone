@@ -121,7 +121,7 @@ ${describeMatchFacts(calc, aName, bName)}
       },
     ],
     response_format: { type: "json_object" },
-    ...aiOptions(2500, "low"),
+    ...aiOptions(2500, "none"),
   });
 
   let raw: Record<string, unknown> = {};

@@ -59,7 +59,7 @@ export async function generateSeasonDetail(input: SeasonInput): Promise<SeasonDe
       },
     ],
     response_format: { type: "json_object" },
-    ...aiOptions(1500, "low"),
+    ...aiOptions(1500, "none"),
   });
 
   let raw: Record<string, unknown> = {};

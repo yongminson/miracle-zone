@@ -64,7 +64,7 @@ ${avoid.map((d) => line(d)).join("\n") || "없음"}
       },
     ],
     response_format: { type: "json_object" },
-    ...aiOptions(1500, "low"),
+    ...aiOptions(1500, "none"),
   });
 
   let raw: Record<string, unknown> = {};

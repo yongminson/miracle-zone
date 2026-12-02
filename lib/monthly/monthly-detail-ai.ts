@@ -193,7 +193,7 @@ export async function generateMonthlyDetail(
       { role: "user", content: describeInput(input, result, days, purposes) },
     ],
     response_format: { type: "json_object" },
-    ...aiOptions(2500, "low"),
+    ...aiOptions(2500, "none"),
   });
 
   const content = completion.choices[0]?.message?.content ?? "";

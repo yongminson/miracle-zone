@@ -164,7 +164,7 @@ export async function generateNewYearDetail(
       model: MODEL,
       messages,
       response_format: { type: "json_object" },
-      ...aiOptions(4000, "low"),
+      ...aiOptions(4000, "none"),
     });
     const content = completion.choices[0]?.message?.content ?? "";
     let parsed: unknown = null;
@@ -176,8 +176,8 @@ export async function generateNewYearDetail(
     }
     detail = normalize(parsed, result);
     const found = bannedPhrasesIn(detail);
-    // 첫 답이 오래 걸렸으면 고쳐 쓰지 않고 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다)
-    if (found.length === 0 || attempt === 1 || Date.now() - startedAt > 40_000) return detail;
+    // 첫 답이 20초를 넘겼으면 고쳐 쓰지 않고 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다 — 12/3 40초→20초)
+    if (found.length === 0 || attempt === 1 || Date.now() - startedAt > 20_000) return detail;
     messages.push(
       { role: "assistant", content },
       {
