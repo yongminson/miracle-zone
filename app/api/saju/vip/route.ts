@@ -191,7 +191,7 @@ async function generateVipMarkdownReport(
 - 제1장: 년·월·일·시주의 간지, 천간 십성, 지지 십성, 오행.
 - 제3장: 목·화·토·금·수의 visibleElementCount와 '용신 판정 아님' 안내.
 - 제4장: daeun.periods 전체의 시작 나이·기간·간지·천간 십성과 현재 대운 강조.
-- 제5장: daeun.annualFlow 5개년의 연도·간지·십성·관심 주제·활용·주의·준비 행동.
+- 제5장: daeun.annualFlow 5개년의 연도·간지·십성·관심 주제·활용·주의·준비 행동. 간지·십성 칸에는 각 연도의 annualFlow 값(그해 세운)을 그대로 쓰고, 대운이 바뀌는 해라도 대운 간지를 넣지 않습니다. 대운이 바뀌는 해는 관심 주제 칸에 '새 대운 시작'으로 따로 적습니다.
 - 제13장: 7일·30일·90일·1년 실행 계획.
 - 제14장: 강점 3개, 주의점 3개, 현재 대운 핵심 3개, 올해 행동 3개. 표 셀에는 세미콜론을 사용합니다.
 
@@ -255,37 +255,62 @@ const normalizeGeneratedMarkdown = (value: string) => {
 };
 
 type SectionSpec = {
-  id: "A" | "B" | "C";
+  id: string;
   chapters: number[];
   minLength: number;
   maxLength: number;
   instruction: string;
 };
 
+// 12/3: 3묶음(장 4–5개씩) → 6묶음(장 2–3개씩)으로 나눠 동시에 쓴다. 한 묶음이 7~8천 자라 2~5분 걸리던 것을
+// 절반 길이로 줄여 기다리는 시간을 줄인다. 분량 기준(최소 합계 9,200자)은 그대로 나눠 가졌다.
 const sectionSpecs: SectionSpec[] = [
   {
-    id: "A",
-    chapters: [1, 2, 3, 4, 5],
-    minLength: 3500,
-    maxLength: 12000,
+    id: "A1",
+    chapters: [1, 2],
+    minLength: 1700,
+    maxLength: 6000,
     instruction:
-      "먼저 읽는 핵심 답변과 숫자 목록 형태의 전체 목차를 먼저 쓰고, 제1장부터 제5장까지만 작성하세요. 목차 항목에는 # 기호를 쓰지 마세요.",
+      "먼저 읽는 핵심 답변과 숫자 목록 형태의 전체 목차(14개 장)를 먼저 쓰고, 제1장과 제2장만 작성하세요. 목차 항목에는 # 기호를 쓰지 마세요.",
   },
   {
-    id: "B",
-    chapters: [6, 7, 8, 9],
-    minLength: 3200,
-    maxLength: 12000,
+    id: "A2",
+    chapters: [3, 4, 5],
+    minLength: 1800,
+    maxLength: 6500,
     instruction:
-      "인사말과 목차 없이 제6장부터 제9장까지만 작성하세요. 재물·직장/사업·연애·관계의 현실적인 질문과 행동을 충분히 다루세요. 건강 장은 출력하지 마세요.",
+      "인사말·핵심 답변·목차 없이 제3장부터 제5장까지만 작성하세요. 제3장 오행 표, 제4장 대운 표, 제5장 5개년 표를 빠짐없이 넣으세요.",
   },
   {
-    id: "C",
-    chapters: [11, 12, 13, 14],
-    minLength: 2500,
-    maxLength: 9000,
+    id: "B1",
+    chapters: [6, 7],
+    minLength: 1600,
+    maxLength: 6000,
     instruction:
-      "인사말과 목차 없이 제11장부터 제14장까지만 작성하세요. 제13장 실행 계획과 제14장 네 가지 요약 항목을 끝까지 완결하세요.",
+      "인사말과 목차 없이 제6장과 제7장만 작성하세요. 재물·직장/사업의 현실적인 질문과 행동을 충분히 다루세요.",
+  },
+  {
+    id: "B2",
+    chapters: [8, 9],
+    minLength: 1600,
+    maxLength: 6000,
+    instruction:
+      "인사말과 목차 없이 제8장과 제9장만 작성하세요. 연애·관계의 현실적인 질문과 행동을 충분히 다루세요. 건강 장은 출력하지 마세요.",
+  },
+  {
+    id: "C1",
+    chapters: [11, 12],
+    minLength: 1200,
+    maxLength: 4500,
+    instruction: "인사말과 목차 없이 제11장과 제12장만 작성하세요.",
+  },
+  {
+    id: "C2",
+    chapters: [13, 14],
+    minLength: 1300,
+    maxLength: 4500,
+    instruction:
+      "인사말과 목차 없이 제13장과 제14장만 작성하세요. 제13장 실행 계획과 제14장 네 가지 요약 항목을 끝까지 완결하세요.",
   },
 ];
 
@@ -388,7 +413,9 @@ const safeHealthChapter = `# 제 10장 건강운: 생활 리듬과 스트레스 
 | 검진 | 연령·가족력·생활 습관에 맞는 검진을 의료진과 확인했는가? | 국가검진과 필요한 상담 일정을 확인하기 |
 
 **이 장의 한 문장 결론:** 건강은 사주로 단정할 영역이 아니며, 관찰 가능한 생활 기록과 필요한 검진·전문가 상담을 기준으로 관리해야 합니다.`;
-const sections = [generatedSections[0], generatedSections[1], safeHealthChapter, generatedSections[2]];
+// 예전 3묶음 자리(1–5장 | 6–9장 | 10장 | 11–14장) 사이에만 구분선을 둔다
+const [a1, a2, b1, b2, c1, c2] = generatedSections;
+const sections = [`${a1}\n\n${a2}`, `${b1}\n\n${b2}`, safeHealthChapter, `${c1}\n\n${c2}`];
 const text = sections.join("\n\n---\n\n");
 console.log("VIP AI premium section lengths:", generatedSections.map((section) => section.length));
 

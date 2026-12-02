@@ -226,9 +226,14 @@ export function calculateVipSaju(params: {
       };
     });
   const current = periods.find((item) => params.currentYear >= item.startYear && params.currentYear <= item.endYear) ?? null;
-  const currentRaw = yun.getDaYun(10).find((item) => params.currentYear >= item.getStartYear() && params.currentYear <= item.getEndYear());
-  const annualFlow = (currentRaw?.getLiuNian() ?? [])
+  // 5개년 세운은 대운 경계를 넘어서도 모두 채운다(12/3 고침). 전에는 현재 대운의 세운만 넣어서,
+  // 대운이 2029년에 끝나면 2030년 행이 비고 AI 가 그 칸에 다음 대운 간지(예: 기사·편관)를 써 넣었다.
+  const annualFlow = yun
+    .getDaYun(10)
+    .flatMap((item) => item.getLiuNian())
     .filter((item) => item.getYear() >= params.currentYear && item.getYear() <= params.currentYear + 4)
+    .filter((item, i, all) => all.findIndex((other) => other.getYear() === item.getYear()) === i)
+    .sort((a, b) => a.getYear() - b.getYear())
     .map<VipAnnualFlow>((item) => ({
       year: item.getYear(),
       traditionalAge: item.getAge(),

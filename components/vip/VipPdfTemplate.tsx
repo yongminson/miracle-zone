@@ -149,6 +149,35 @@ function chunkLinesPreservingMarkdownTables(lines: string[], maxNonTableLines: n
   return chunks;
 }
 
+/** 제목 줄(#·##·###…)로만 된 블록 — 쪽 끝에 홀로 남으면 안 된다 */
+function isHeadingOnlyBlock(md: string): boolean {
+  const lines = md.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  return lines.length > 0 && lines.every((l) => /^#{1,6}\s*\S/.test(l));
+}
+
+/** 머리글 2줄(제목행·구분행)을 양쪽에 다시 붙여 표를 반으로 나눈다 */
+function splitMarkdownTable(lines: string[]): string[] | null {
+  if (lines.length < 5 || !/^\s*\|?\s*:?-{3,}/.test(lines[1])) return null;
+  const head = lines.slice(0, 2);
+  const rows = lines.slice(2);
+  const mid = Math.ceil(rows.length / 2);
+  return [[...head, ...rows.slice(0, mid)].join("\n"), [...head, ...rows.slice(mid)].join("\n")];
+}
+
+/** 블록을 한 단계 더 잘게: 문단 → 6줄 묶음 → 한 줄씩(표는 머리글을 살려 반으로). 더 못 나누면 null */
+function splitFiner(block: string): string[] | null {
+  const paras = splitByParagraphs(block);
+  if (paras.length > 1) return paras;
+  const lines = splitByLines(block);
+  if (lines.length <= 1) return null;
+  if (lines.every((l) => /^\s*\|/.test(l))) return splitMarkdownTable(lines);
+  for (const n of [6, 1]) {
+    const chunks = chunkLinesPreservingMarkdownTables(lines, n);
+    if (chunks.length > 1) return chunks;
+  }
+  return null;
+}
+
 type MdComponents = ComponentProps<typeof ReactMarkdown>["components"];
 
 const vipMarkdownComponents: MdComponents = {
@@ -460,9 +489,12 @@ function usePackedMarkdownPages(markdownData: string) {
       return;
     }
 
-    const pages: string[][] = [];
-    let current: string[] = [];
+    // 페이지는 블록 번호로 담는다(높이를 다시 더해 보려고)
+    const pages: number[][] = [];
+    let current: number[] = [];
     let sum = 0;
+    const heightOf = (idx: number[]) =>
+      idx.reduce((s, k, n) => s + heightsWorking[k] + (n === 0 ? 0 : SECTION_GAP_PX), 0);
 
     for (let i = 0; i < expanded.length; i += 1) {
       const h = heightsWorking[i];
@@ -472,23 +504,53 @@ function usePackedMarkdownPages(markdownData: string) {
 
       if (forcePageBeforeChapter) {
         pages.push(current);
-        current = [expanded[i]];
+        current = [i];
         sum = h;
         continue;
       }
 
       if (sum + gap + h > MAX_INNER_HEIGHT_PX && current.length > 0) {
+        // 장·소제목만 쪽 끝에 남고 본문이 다음 쪽으로 넘어가지 않게 한다(12/3 손님 리포트 3·4·6·7·9·12·14쪽).
+        // PDF 는 화면을 그림으로 찍어 붙이므로 CSS break-after 가 듣지 않는다 — 여기서 직접 막는다.
+        let cut = current.length;
+        while (cut > 0 && isHeadingOnlyBlock(expanded[current[cut - 1]])) cut -= 1;
+
+        if (cut === 0) {
+          // 이 쪽에 제목만 있다 → 다음 본문을 더 잘게 나눠 제목 아래 남은 자리를 채운다(나눈 뒤 다시 잰다)
+          const finer = splitFiner(expanded[i]);
+          if (finer) {
+            expanded.splice(i, 1, ...finer);
+            setBlocks(expanded);
+            return;
+          }
+        } else if (cut < current.length) {
+          // 끝에 매달린 제목을 다음 쪽으로 데려간다. 같이 안 들어가면 본문을 더 잘게 나눈다.
+          const carried = [...current.slice(cut), i];
+          if (heightOf(carried) <= MAX_INNER_HEIGHT_PX) {
+            pages.push(current.slice(0, cut));
+            current = carried;
+            sum = heightOf(carried);
+            continue;
+          }
+          const finer = splitFiner(expanded[i]);
+          if (finer) {
+            expanded.splice(i, 1, ...finer);
+            setBlocks(expanded);
+            return;
+          }
+        }
+
         pages.push(current);
-        current = [expanded[i]];
+        current = [i];
         sum = h;
       } else {
-        current.push(expanded[i]);
+        current.push(i);
         sum += gap + h;
       }
     }
     if (current.length) pages.push(current);
 
-    setPackedPages(pages.map((parts) => parts.join("\n\n")));
+    setPackedPages(pages.map((idx) => idx.map((k) => expanded[k]).join("\n\n")));
   }, [blocks, retry]);
 
   return { measureRef, measureBlocks: blocks, packedPages };
