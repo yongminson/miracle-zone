@@ -14,6 +14,13 @@ export const FREE_MODEL = process.env.AI_FREE_MODEL?.trim() || "gpt-6-luna";
 /** 유료 풀이(신년·이달·궁합 심층·좋은 날·시험·사주 인사이트) — 글을 더 잘 쓰는 모델 (입력 $1·출력 $5) */
 export const PAID_MODEL = process.env.AI_PAID_MODEL?.trim() || "gpt-6.1-terra";
 
+/**
+ * 결제 후 바로 보여 주는 계산 기반 풀이(궁합 심층·신년 상세·이달·택일·시즌) — 빠른 모델 (12/3).
+ * 같은 입력 비교: terra(생각 켬) 궁합 43초·신년 51초 → luna(생각 끔) 12초·26초. 계산 결과(점수·좋은 달)와 어긋남 없음.
+ * 오너가 "결제 후 오래 걸린다"고 해서 바꿨다. 되돌리려면 Vercel 환경변수 AI_PAID_FAST_MODEL=gpt-6.1-terra.
+ */
+export const PAID_FAST_MODEL = process.env.AI_PAID_FAST_MODEL?.trim() || "gpt-6-luna";
+
 export type AiEffort = "none" | "low" | "medium";
 
 /**

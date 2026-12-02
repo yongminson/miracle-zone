@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { PAID_MODEL, aiOptions } from "@/lib/ai/models";
+import { PAID_FAST_MODEL, aiOptions } from "@/lib/ai/models";
 import { kstToday } from "@/lib/calendar/day-luck";
 import { calculateTaekil, taekilLabel } from "./taekil-engine";
 import type { TaekilDay, TaekilDetail, TaekilInput, TaekilPaid } from "./taekil-types";
@@ -46,7 +46,7 @@ export async function generateTaekilDetail(input: TaekilInput): Promise<TaekilDe
   const openai = new OpenAI({ apiKey });
   const completion = await openai.chat.completions.create({
     // 유료 풀이 — lib/ai/models.ts 의 유료 모델(4o 는 2027-01-14 종료)
-    model: PAID_MODEL,
+    model: PAID_FAST_MODEL,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       {

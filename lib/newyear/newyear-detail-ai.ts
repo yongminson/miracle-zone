@@ -7,7 +7,7 @@ import type {
   NewYearResult,
 } from "./newyear-types";
 import { keyMonthsForPrompt, newYearKeyMonths } from "./newyear-keys";
-import { PAID_MODEL, aiOptions } from "../ai/models";
+import { PAID_FAST_MODEL, aiOptions } from "../ai/models";
 
 /**
  * 신년운세 상세 풀이(유료) 작성.
@@ -18,8 +18,8 @@ import { PAID_MODEL, aiOptions } from "../ai/models";
  */
 
 // 유료 풀이라 구체성이 중요하다. 4o 는 금지한 뻔한 말을 계속 섞었고(2026-11-12 시험), 4.1 은 2027-01-14 종료라
-// 유료용 새 모델(lib/ai/models.ts 의 PAID_MODEL)을 쓴다
-const MODEL = PAID_MODEL;
+// 결제 후 바로 보여 주는 풀이라 빠른 모델(lib/ai/models.ts 의 PAID_FAST_MODEL)을 쓴다
+const MODEL = PAID_FAST_MODEL;
 
 const AREA_LABELS: Record<NewYearDetailArea["key"], string> = {
   money: "재물",
@@ -176,8 +176,8 @@ export async function generateNewYearDetail(
     }
     detail = normalize(parsed, result);
     const found = bannedPhrasesIn(detail);
-    // 첫 답이 20초를 넘겼으면 고쳐 쓰지 않고 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다 — 12/3 40초→20초)
-    if (found.length === 0 || attempt === 1 || Date.now() - startedAt > 20_000) return detail;
+    // 첫 답이 30초를 넘겼으면 고쳐 쓰지 않고 그대로 준다(결제한 사람을 오래 기다리게 하지 않는다 — 12/3 빠른 모델로 바꾸며 40초→30초)
+    if (found.length === 0 || attempt === 1 || Date.now() - startedAt > 30_000) return detail;
     messages.push(
       { role: "assistant", content },
       {

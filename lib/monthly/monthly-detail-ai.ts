@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { PAID_MODEL, aiOptions } from "@/lib/ai/models";
+import { PAID_FAST_MODEL, aiOptions } from "@/lib/ai/models";
 import type { DayLuck } from "@/lib/calendar/day-luck-types";
 import type {
   MonthlyArea,
@@ -19,7 +19,7 @@ import type {
  */
 
 // 유료 풀이 — lib/ai/models.ts 의 유료 모델(4o 는 2027-01-14 종료. 4o-mini 는 무료 결과를 되풀이하는 경향이 컸다)
-const MODEL = PAID_MODEL;
+const MODEL = PAID_FAST_MODEL;
 
 const AREA_LABELS: Record<MonthlyArea["key"], string> = {
   money: "재물",
