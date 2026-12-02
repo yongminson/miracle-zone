@@ -5,7 +5,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MenuTabs } from "@/components/layout/MenuTabs";
 import { logEvent } from "@/lib/analytics";
-import { readProfiles } from "@/lib/profiles/saved-profiles";
+import { readProfiles, upsertProfile } from "@/lib/profiles/saved-profiles";
 import type { GroupRanking, PairCard } from "@/lib/group/group-ranking";
 
 // 단톡방 궁합 순위·우리 둘 궁합 카드 방 (2026-11-04). 서버: /api/group/rooms/{code}(보기)·/members(들어가기·빼기).
@@ -112,6 +112,13 @@ export function RoomClient({ code }: { code: string }) {
       const next = { memberId: json.memberId as string, token };
       try { localStorage.setItem(mineKey(code), JSON.stringify(next)); } catch {}
       setMine(next);
+      // 방금 넣은 생일을 이 기기에 "나"로 저장해 둔다(저장된 내 정보가 없을 때만) —
+      // 신년운세·궁합 화면에서 한 번 눌러 바로 채워지게. 이 기기 localStorage 에만 남는다.
+      try {
+        if (!readProfiles().some((p) => p.relation === "self")) {
+          upsertProfile({ relation: "self", name: nickname.trim(), gender, birthDate, birthTime: "unknown", calendar: calendarType });
+        }
+      } catch {}
       void logEvent("group_join", { kind: data?.room.kind ?? "group" });
       await load();
     } catch (err) {
@@ -349,6 +356,35 @@ export function RoomClient({ code }: { code: string }) {
             </button>
             <span>참여: {data.members.map((m) => m.nickname).join(", ") || "아직 없음"}</span>
           </div>
+
+          {/* 다음 볼거리 (12/2): 12/1 단톡방 링크로 100명 가까이 들어왔는데, 순위만 보고 70%가 그냥 나갔다.
+              순위를 본 사람에게 "나랑 1위인 사람과 자세히"·"내 2027년 운세"로 이어 준다. */}
+          {isMember ? (
+            <section className="mt-6 rounded-3xl border border-amber-400/30 bg-gradient-to-b from-amber-950/40 to-rose-950/30 p-5">
+              <p className="text-center text-sm font-bold text-amber-100">순위 다음엔 이것도 봐요</p>
+              <Link
+                href="/newyear?utm_source=together&utm_medium=cta"
+                onClick={() => void logEvent("group_next_click", { to: "newyear" })}
+                className="mt-3 block rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 px-4 py-3.5 text-center text-sm font-bold text-white"
+              >
+                🐑 내 2027년 운세 보기 (무료 · 방금 넣은 생일로)
+              </Link>
+              <Link
+                href="/tools?tab=match&utm_source=together&utm_medium=cta"
+                onClick={() => void logEvent("group_next_click", { to: "match" })}
+                className="mt-2 block rounded-2xl border border-pink-300/40 bg-pink-500/10 px-4 py-3 text-center text-sm font-bold text-pink-100 break-keep"
+              >
+                💞 {myBest ? `${myBest.partnerName}님과 나, 궁합 자세히 보기` : "마음에 둔 사람과 1:1 궁합 자세히 보기"}
+              </Link>
+              <Link
+                href="/vip?utm_source=together&utm_medium=cta"
+                onClick={() => void logEvent("group_next_click", { to: "vip" })}
+                className="mt-2 block rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3 text-center text-sm text-white/80 break-keep"
+              >
+                📜 내 사주 전체 풀이 리포트 견본 보기
+              </Link>
+            </section>
+          ) : null}
         </>
       ) : null}
 

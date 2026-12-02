@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProfileQuickPicker } from "@/components/profiles/ProfileQuickPicker";
 import { logEvent, withShareUtm } from "@/lib/analytics";
-import type { SavedProfile } from "@/lib/profiles/saved-profiles";
+import { readProfiles, type SavedProfile } from "@/lib/profiles/saved-profiles";
 import type { NewYearCalendarType, NewYearResult } from "@/lib/newyear/newyear-types";
 import { DetailPaywall, DetailView, DetailWaiting, useNewYearDetail } from "./NewYearDetail";
 import { MenuTabs } from "@/components/layout/MenuTabs";
@@ -60,6 +60,14 @@ export function NewYearClient() {
     setBirthDate(profile.birthDate);
     setCalendar(profile.calendar);
   }, []);
+
+  // 단톡방 궁합에서 "내 2027년 운세 보기"로 넘어온 손님(12/2): 방에서 넣은 생일(이 기기에 "나"로 저장됨)을 미리 채워 둔다.
+  // 결제에서 돌아온 복원(useNewYearDetail)은 나중에 덮어쓰므로 그대로 동작한다.
+  useEffect(() => {
+    if (!/[?&]utm_source=together\b/.test(window.location.search)) return;
+    const me = readProfiles().find((p) => p.relation === "self");
+    if (me) applyProfile(me);
+  }, [applyProfile]);
 
   const submit = useCallback(async () => {
     if (!name.trim()) {
