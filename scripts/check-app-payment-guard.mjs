@@ -20,6 +20,7 @@ const APP_PURCHASE_PRODUCTS = [
   "match_deep", // 궁합 심층 2,200
   "taekil", // 택일 2,200
   "season_luck", // 시즌 운세 2,200
+  "kakao_mind", // 카톡 속마음 2,900 (앱 1.2.1)
   "lock_basic",
   "lock_color",
   "lock_shine", // 소원 자물쇠
