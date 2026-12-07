@@ -158,7 +158,7 @@ export function GlobalSiteFooter() {
             <div className="mx-auto mt-4 max-w-lg space-y-1 border-t border-white/10 pt-4 text-[10px] leading-relaxed text-white/40">
               <p className="font-bold text-white/55">와이엠 스튜디오 (YM Studio)</p>
               <p>대표자: 손용민 | 사업자등록번호: 510-21-21827</p>
-              <p>주소: 충청남도 아산시 둔포면 아산밸리북로 48, 508동 1202호</p>
+              <p>주소: 충청남도 아산시 둔포면 아산밸리북로 48, 508동 12층 1202호(아산테크노밸리 이지더원 5단지아파트)</p>
               <p>고객센터: 0507-1385-9994 | support@ymstudio.co.kr</p>
               <p>통신판매업신고번호: 제 2026-충남아산-0479 호</p>
             </div>
