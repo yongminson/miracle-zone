@@ -11,6 +11,8 @@
 
 export const KAKAO_MIND_PRODUCT_ID = "kakao_mind";
 export const KAKAO_MIND_PRICE_WON = 2900;
+/** 토스 미니앱 판매가(콘솔 공급가 2,700 + 부가세) — 토스 콘솔은 공급가로만 정할 수 있어 2,900원이 안 된다 */
+export const KAKAO_MIND_TOSS_PRICE_WON = 2970;
 export const KAKAO_MIND_ORDER_NAME = "카톡 속마음 잠금 해제";
 
 /** 한 번에 올리는 캡처 수 */

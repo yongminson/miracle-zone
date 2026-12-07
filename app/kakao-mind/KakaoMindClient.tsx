@@ -12,12 +12,18 @@ import {
   KAKAO_MIND_ORDER_NAME,
   KAKAO_MIND_PRICE_WON,
   KAKAO_MIND_PRODUCT_ID,
+  KAKAO_MIND_TOSS_PRICE_WON,
   KAKAO_MIND_RELATIONS,
   type KakaoMindFree,
   type KakaoMindInput,
   type KakaoMindPaid,
   type KakaoMindRelation,
 } from "@/lib/kakao-mind/kakao-mind-types";
+
+/** 토스 미니앱은 다른 주소에서 열리므로 서버 주소를 붙여 부른다(웹은 빈 값) */
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
+const IS_TOSS = process.env.NEXT_PUBLIC_PLATFORM === "toss";
+const PRICE_WON = IS_TOSS ? KAKAO_MIND_TOSS_PRICE_WON : KAKAO_MIND_PRICE_WON;
 
 /** 무료 분석은 기기당 하루 1번(KST) — AI 비용 폭주 방지. 운영자·테스터 기기는 제한 없음 */
 const FREE_DAY_KEY = "kakao_mind_free_day";
@@ -74,7 +80,7 @@ export function KakaoMindClient() {
     {
       product: "kakao_mind",
       googleProductId: KAKAO_MIND_PRODUCT_ID,
-      priceWon: KAKAO_MIND_PRICE_WON,
+      priceWon: PRICE_WON,
       endpoint: "/api/kakao-mind/unlock",
       storageKey: "myeongun_kakao_mind",
       appUaToken: "MyeongunIAP/kakao_mind",
@@ -130,7 +136,7 @@ export function KakaoMindClient() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/kakao-mind", {
+      const res = await fetch(`${API_BASE}/api/kakao-mind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ images, relation }),
@@ -288,7 +294,7 @@ export function KakaoMindClient() {
                         ? "✓ 산 분석 다시 보기 (추가 결제 없음)"
                         : paid.isAdmin
                           ? "⚡ [운영자] 무료로 잠금 해제"
-                          : `속마음·답장 잠금 해제 · ${KAKAO_MIND_PRICE_WON.toLocaleString()}원`}
+                          : `속마음·답장 잠금 해제 · ${PRICE_WON.toLocaleString()}원`}
                   </button>
                 )}
                 {paid.error ? <p className="mt-3 text-center text-xs leading-relaxed text-rose-300">{paid.error}</p> : null}

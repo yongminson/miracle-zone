@@ -51,6 +51,11 @@ export const TOSS_IAP_PRODUCTS = {
     amountWon: 2_200,
     skuEnvironmentVariable: "TOSS_IAP_SEASON_SKU",
   },
+  // 카톡 속마음 잠금 해제 — 토스는 공급가 2,700 → 판매가 2,970원(웹·앱 2,900원). /api/toss/kakao-mind/grant
+  kakao_mind: {
+    amountWon: 2_970,
+    skuEnvironmentVariable: "TOSS_IAP_KAKAO_MIND_SKU",
+  },
 } as const;
 
 export type TossIapProductKey = keyof typeof TOSS_IAP_PRODUCTS;
