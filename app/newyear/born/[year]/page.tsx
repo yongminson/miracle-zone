@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
+import { NewYearQuickForm } from "@/components/newyear/NewYearQuickForm";
 import { MenuTabs } from "@/components/layout/MenuTabs";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { KakaoShareButton } from "@/components/share/KakaoShareButton";
@@ -133,6 +134,15 @@ export default async function BornYearNewYearPage({ params }: Props) {
             2027년에 {b.age}세, {b.ageBand.base} {b.ageBand.focus}
           </p>
         </section>
+
+        {/* 읽은 바로 그 자리에서 생일 입력 — 링크만 있을 땐 65명 중 0명이 넘어갔다(12/8). 태어난 해는 미리 채운다 */}
+        <NewYearQuickForm
+          source="born_page"
+          campaign={String(b.year)}
+          presetYear={b.year}
+          title={`같은 ${yy}년생이라도 태어난 날에 따라 달라요`}
+          hint="월·일만 이어서 넣으면 나에게 맞춘 2027년 점수와 월별 흐름을 바로 보여 드려요."
+        />
 
         <section className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-950/25 p-4 text-center">

@@ -15,6 +15,7 @@ import { ShareCardButton } from "./ShareCardButton";
 import { KakaoShareButton } from "@/components/share/KakaoShareButton";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { newYearMonthReason, newYearYearReason } from "@/lib/newyear/newyear-reason";
+import { NEWYEAR_QUICK_KEY, type NewYearQuickInput } from "@/components/newyear/NewYearQuickForm";
 
 /** 앱인토스에서는 명운 웹 주소로 보낸다 */
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
@@ -69,6 +70,30 @@ export function NewYearClient() {
     if (me) applyProfile(me);
   }, [applyProfile]);
 
+  // 띠·년생 페이지 입력칸(NewYearQuickForm)에서 넘어온 손님(12/8): 넣은 값을 채우고 바로 결과를 낸다
+  const [quickRun, setQuickRun] = useState(false);
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(NEWYEAR_QUICK_KEY);
+      sessionStorage.removeItem(NEWYEAR_QUICK_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    try {
+      const q = JSON.parse(raw) as Partial<NewYearQuickInput>;
+      if (!q.name || !q.birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(q.birthDate)) return;
+      setName(q.name);
+      setGender(q.gender === "male" ? "male" : "female");
+      setBirthDate(q.birthDate);
+      setCalendar(q.calendar === "lunar" || q.calendar === "lunar-leap" ? q.calendar : "solar");
+      setQuickRun(true);
+    } catch {
+      // 깨진 값은 무시 — 평소 입력 화면
+    }
+  }, []);
+
   const submit = useCallback(async () => {
     if (!name.trim()) {
       setError("이름을 입력해 주세요.");
@@ -100,6 +125,13 @@ export function NewYearClient() {
       setBusy(false);
     }
   }, [birthDate, calendar, gender, name]);
+
+  // 입력값이 화면 상태에 들어간 다음 렌더에서 한 번만 실행 (submit 이 새 값을 보도록)
+  useEffect(() => {
+    if (!quickRun || !birthDate) return;
+    setQuickRun(false);
+    void submit();
+  }, [quickRun, birthDate, submit]);
 
   const share = useCallback(async () => {
     if (!result) return;
@@ -412,6 +444,12 @@ function ResultView({
         </div>
       </section>
 
+      {/* 상세 풀이(유료) — 결제 전에는 안내, 결제 후에는 풀이.
+          12/8: 12개월 목록 맨 아래에 있을 땐 웹 결과 57명 중 결제 0명 → 좋은 달 바로 아래로 올림 */}
+      <div id="newyear-detail" className="scroll-mt-20">
+        {detailSlot}
+      </div>
+
       {/* 좋은 달·조심할 달의 계산 근거 */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
         <p className="text-xs font-bold text-white/80">
@@ -480,8 +518,14 @@ function ResultView({
         </p>
       </section>
 
-      {/* 상세 풀이(유료) — 결제 전에는 안내, 결제 후에는 풀이 */}
-      {detailSlot}
+      {/* 12개월을 끝까지 읽은 사람을 위로 올려 둔 상세 풀이로 돌려보낸다 */}
+      <a
+        href="#newyear-detail"
+        onClick={() => void logEvent("newyear_detail_jump", {})}
+        className="block rounded-2xl border border-amber-400/30 bg-amber-950/20 py-3 text-center text-sm font-bold text-amber-100"
+      >
+        돈·연애·일이 풀리는 달 상세 풀이 보기 ↑
+      </a>
 
       {/* 웹: 카톡 공유(11월 공유 0건 → 가장 익숙한 노란 버튼). 앱·토스에서는 컴포넌트가 스스로 숨는다 */}
       <KakaoShareButton

@@ -7,6 +7,7 @@ import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { MenuTabs } from "@/components/layout/MenuTabs";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { KakaoShareButton } from "@/components/share/KakaoShareButton";
+import { NewYearQuickForm } from "@/components/newyear/NewYearQuickForm";
 import { BORN_YEAR_MAX, BORN_YEAR_MIN } from "@/lib/newyear/born-year-2027";
 import { ZODIAC_2027, findZodiac, zodiacBirthYears, zodiacMonths } from "@/lib/newyear/zodiac-2027";
 
@@ -87,6 +88,14 @@ export default async function ZodiacNewYearPage({ params }: Props) {
           <h2 className="text-sm font-bold text-amber-100">2027년 {z.animal}띠 총운</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/75">{z.summary}</p>
         </section>
+
+        {/* 총운을 읽은 바로 그 자리에서 생일 입력 — 링크만 있을 땐 335명 중 15명만 넘어갔다(12/8) */}
+        <NewYearQuickForm
+          source="zodiac_page"
+          campaign={z.slug}
+          title={`같은 ${z.animal}띠라도 사람마다 달라요`}
+          hint="생년월일을 넣으면 나에게 맞춘 2027년 점수와 월별 흐름을 바로 보여 드려요."
+        />
 
         <section className="mt-4 grid gap-3 sm:grid-cols-2">
           {[
