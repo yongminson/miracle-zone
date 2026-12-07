@@ -9,7 +9,8 @@
  */
 
 /** 상단 메뉴에 늘 보이는 메뉴(이 순서로) */
-export const CORE_MENU_IDS = ["fortune", "newyear", "vip", "match", "together", "lotto", "manse"] as const;
+// 2026-12-08: 새 무료 입구 카톡 속마음(kakao)을 신년운세 다음에 추가(앱은 상품 열리기 전까지 자동 숨김)
+export const CORE_MENU_IDS = ["fortune", "newyear", "kakao", "vip", "match", "together", "lotto", "manse"] as const;
 
 export function isCoreMenu(id: string): boolean {
   return (CORE_MENU_IDS as readonly string[]).includes(id);
