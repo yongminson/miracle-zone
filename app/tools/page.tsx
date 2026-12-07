@@ -26,6 +26,7 @@ import {
   Hand,  // 🚀 손금 분석 아이콘
   Crown, // 사주 인사이트(별도 페이지) 메뉴 아이콘
   KeyRound, // 소원 자물쇠(별도 페이지) 메뉴 아이콘
+  MessageCircleHeart, // 카톡 속마음(별도 페이지)
   CalendarHeart, // 2027 신년운세(별도 페이지 /newyear) 메뉴 아이콘
   CalendarDays, // 이달의 운세(별도 페이지 /monthly)
   CalendarCheck, // 좋은 날 고르기(별도 페이지 /taekil)
@@ -188,7 +189,7 @@ function AdminDashboard() {
 }
 
 // 🚀 mbti와 match(궁합) 탭 추가
-type TabId = "fortune" | "dream" | "lotto" | "altar" | "saju" | "mbti" | "match" | "zodiac" | "palmistry" | "vip" | "lock" | "monthly" | "taekil" | "season" | "together" | "manse" | "sonday";
+type TabId = "fortune" | "dream" | "lotto" | "altar" | "saju" | "mbti" | "match" | "zodiac" | "palmistry" | "vip" | "lock" | "monthly" | "taekil" | "season" | "together" | "manse" | "sonday" | "kakao";
 
 async function captureAndShareElement(
   target: HTMLElement | null,
@@ -326,6 +327,7 @@ const TABS: { id: TabId; label: string; icon: LucideIcon; isReady: boolean; href
   { id: "palmistry",  label: "손금 분석",    icon: Hand,     isReady: true },
   { id: "match",      label: "소름돋는 궁합", icon: Heart,    isReady: true },
   { id: "together",   label: "단톡방 궁합",   icon: Users,    isReady: true, href: "/together" },
+  { id: "kakao",      label: "카톡 속마음",   icon: MessageCircleHeart, isReady: true, href: "/kakao-mind" },
   { id: "mbti",    label: "MBTI 검사",   icon: Activity, isReady: true },
   { id: "dream",   label: "꿈 해몽",      icon: BookOpen, isReady: true },
   { id: "lotto",   label: "행운의 로또",  icon: Trophy,   isReady: true },

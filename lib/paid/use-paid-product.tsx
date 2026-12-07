@@ -19,7 +19,7 @@ const PENDING_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 /** 웹 결제창으로 떠난 뒤 돌아오기까지 기다려 주는 시간 */
 const RETURN_WINDOW_MS = 30 * 60 * 1000;
 /** 이 부품을 쓰는 상품의 저장 키 — 도구 화면(/tools)의 결제 복귀 처리가 이 상품들 복귀를 건드리지 않게 알려 준다 */
-const PAID_STORAGE_KEYS = ["myeongun_match_deep", "myeongun_taekil", "myeongun_season"];
+const PAID_STORAGE_KEYS = ["myeongun_match_deep", "myeongun_taekil", "myeongun_season", "myeongun_kakao_mind"];
 
 /** 도구 화면의 다른 결제(제단·로또·관상…)가 진행 중인지 — 그 복귀는 도구 화면이 처리한다 */
 function toolsPaymentPending(): boolean {

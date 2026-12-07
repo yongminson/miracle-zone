@@ -12,12 +12,14 @@ export const APP_PRODUCT_TOKENS = {
   match: "MyeongunIAP/match",
   taekil: "MyeongunIAP/taekil",
   season: "MyeongunIAP/season",
+  // 카톡 속마음(12/8 웹 출시) — 앱은 다음 업데이트에서 구글 상품 kakao_mind 와 함께 연다
+  kakao: "MyeongunIAP/kakao_mind",
 } as const;
 
 export type AppGatedProduct = keyof typeof APP_PRODUCT_TOKENS;
 
 /** 상단 메뉴에서 옛 앱이면 숨기는 별도 페이지 */
-export const APP_GATED_MENU_IDS: readonly string[] = ["monthly", "taekil", "season"];
+export const APP_GATED_MENU_IDS: readonly string[] = ["monthly", "taekil", "season", "kakao"];
 
 export function hiddenInThisApp(product: AppGatedProduct, ua: string): boolean {
   return ua.includes("MyeongunApp") && !ua.includes(APP_PRODUCT_TOKENS[product]);

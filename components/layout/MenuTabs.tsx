@@ -15,6 +15,7 @@ import {
   Hand,
   Heart,
   KeyRound,
+  MessageCircleHeart,
   Sparkles,
   Star,
   Trophy,
@@ -39,7 +40,7 @@ import { isCoreMenu, isSeasonOver, sortCoreFirst } from "@/lib/menu/core-menu";
 type MenuId =
   | "fortune" | "newyear" | "vip" | "zodiac" | "saju" | "palmistry"
   | "match" | "mbti" | "dream" | "lotto" | "altar" | "lock"
-  | "monthly" | "taekil" | "season" | "together" | "manse" | "sonday";
+  | "monthly" | "taekil" | "season" | "together" | "manse" | "sonday" | "kakao";
 
 const MENU: { id: MenuId; label: string; icon: LucideIcon; href: string }[] = [
   { id: "fortune", label: "오늘의 운세", icon: Sparkles, href: "/tools?tab=fortune" },
@@ -55,6 +56,7 @@ const MENU: { id: MenuId; label: string; icon: LucideIcon; href: string }[] = [
   { id: "palmistry", label: "손금 분석", icon: Hand, href: "/tools?tab=palmistry" },
   { id: "match", label: "소름돋는 궁합", icon: Heart, href: "/tools?tab=match" },
   { id: "together", label: "단톡방 궁합", icon: Users, href: "/together" },
+  { id: "kakao", label: "카톡 속마음", icon: MessageCircleHeart, href: "/kakao-mind" },
   { id: "mbti", label: "MBTI 검사", icon: Activity, href: "/tools?tab=mbti" },
   { id: "dream", label: "꿈 해몽", icon: BookOpen, href: "/tools?tab=dream" },
   { id: "lotto", label: "행운의 로또", icon: Trophy, href: "/tools?tab=lotto" },

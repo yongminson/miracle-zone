@@ -43,6 +43,7 @@ const CORE: Menu[] = [
 
 // 나머지는 작게 한 줄로(페이지는 그대로 열린다). season 은 수능 다음 날부터 숨긴다
 const MORE: { href: string; label: string; id?: string }[] = [
+  { href: "/kakao-mind", label: "💬 카톡 속마음" },
   { href: "/together", label: "👥 단톡방 궁합" },
   { href: "/monthly", label: "📅 이달의 운세" },
   { href: "/tools?tab=zodiac", label: "🐉 띠별 운세" },

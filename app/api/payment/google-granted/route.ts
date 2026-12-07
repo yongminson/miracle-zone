@@ -22,6 +22,7 @@ const TABLE_BY_PRODUCT: Record<string, string> = {
   match_deep: "product_orders",
   taekil: "product_orders",
   season_luck: "product_orders",
+  kakao_mind: "product_orders",
 };
 
 export async function POST(req: NextRequest) {
