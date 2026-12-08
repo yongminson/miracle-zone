@@ -6,6 +6,8 @@ import { BirthdayGiftBanner } from "@/components/birthday/BirthdayGiftBanner";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { QuickFortune } from "@/components/landing/QuickFortune";
 import { isSeasonOver } from "@/lib/menu/core-menu";
+import { HideInOldApp } from "@/components/home/HideInOldApp";
+import type { AppGatedProduct } from "@/lib/app-product-gate";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://saju.ymstudio.co.kr" },
@@ -22,7 +24,16 @@ export const revalidate = 3600;
  * 앱(명운-rn)도 이 화면으로 열린다 — 앱 설치 안내는 AppInstallCta 가 앱 안에서 스스로 숨는다.
  */
 
-type Menu = { href: string; emoji: string; title: string; desc: string; badge: string; tone: "free" | "paid" | "new" | "vip" };
+type Menu = {
+  href: string;
+  emoji: string;
+  title: string;
+  desc: string;
+  badge: string;
+  tone: "free" | "paid" | "new" | "vip";
+  /** 옛 앱(그 상품 못 사는 버전)에서는 숨긴다 */
+  gate?: AppGatedProduct;
+};
 
 const BADGE: Record<Menu["tone"], string> = {
   free: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
@@ -31,20 +42,20 @@ const BADGE: Record<Menu["tone"], string> = {
   vip: "bg-purple-500/15 text-purple-300 border-purple-500/30",
 };
 
-// 핵심 메뉴 6개(최근 30일 사용·매출 상위, lib/menu/core-menu.ts 와 같은 판단) — 크게
+// 핵심 메뉴 8개(lib/menu/core-menu.ts 상단 메뉴와 같은 목록) — 크게. 12/8 카톡 속마음·단톡방 궁합 추가
 const CORE: Menu[] = [
   { href: "/newyear", emoji: "🐑", title: "2027 신년운세", desc: "정미년 총운 · 좋은 달과 조심할 달", badge: "무료", tone: "new" },
   { href: "/tools?tab=fortune", emoji: "✨", title: "오늘의 운세", desc: "내 사주로 본 금전·직장·애정운", badge: "무료", tone: "free" },
+  { href: "/kakao-mind", emoji: "💬", title: "카톡 속마음", desc: "대화 캡처로 보는 그 사람 호감도", badge: "NEW 무료", tone: "new", gate: "kakao" },
   { href: "/vip", emoji: "👑", title: "사주 인사이트", desc: "타고난 성향·10년 흐름 리포트", badge: "4,400원", tone: "vip" },
-  { href: "/tools?tab=match", emoji: "❤️", title: "궁합", desc: "둘이 보는 궁합 · 단톡방 순위", badge: "무료~", tone: "free" },
+  { href: "/tools?tab=match", emoji: "❤️", title: "궁합", desc: "둘이 보는 궁합 · 심층 풀이", badge: "무료~", tone: "free" },
+  { href: "/together", emoji: "👥", title: "단톡방 궁합", desc: "링크 하나로 친구들 궁합 순위", badge: "무료", tone: "free" },
   { href: "/tools?tab=lotto", emoji: "🎰", title: "내 사주 로또 번호", desc: "생일로 고른 이번 주 번호 6개", badge: "무료", tone: "free" },
   { href: "/manse", emoji: "📜", title: "무료 만세력", desc: "사주팔자·십성·대운 바로 보기", badge: "무료", tone: "free" },
 ];
 
 // 나머지는 작게 한 줄로(페이지는 그대로 열린다). season 은 수능 다음 날부터 숨긴다
 const MORE: { href: string; label: string; id?: string }[] = [
-  { href: "/kakao-mind", label: "💬 카톡 속마음" },
-  { href: "/together", label: "👥 단톡방 궁합" },
   { href: "/monthly", label: "📅 이달의 운세" },
   { href: "/tools?tab=zodiac", label: "🐉 띠별 운세" },
   { href: "/tools?tab=saju", label: "👁️ 관상·이름 풀이" },
@@ -142,11 +153,12 @@ export default function Home() {
             </div>
           </div>
 
-          {/* ② 핵심 메뉴 6개 */}
+          {/* ② 핵심 메뉴 8개 */}
           <section aria-label="많이 찾는 메뉴" className="mt-10">
             <h2 className="px-1 font-serif text-lg font-bold text-amber-100">많이 찾는 메뉴</h2>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-              {CORE.map((menu) => (
+              {CORE.map((menu) => {
+                const card = (
                 <Link
                   key={menu.href}
                   href={menu.href}
@@ -161,7 +173,15 @@ export default function Home() {
                   <h3 className="mt-2.5 text-[15px] font-bold text-amber-50 break-keep">{menu.title}</h3>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-400 break-keep">{menu.desc}</p>
                 </Link>
-              ))}
+                );
+                return menu.gate ? (
+                  <HideInOldApp key={menu.href} product={menu.gate}>
+                    {card}
+                  </HideInOldApp>
+                ) : (
+                  card
+                );
+              })}
             </div>
           </section>
 

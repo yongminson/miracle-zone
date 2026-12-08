@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     const clientInput = (body.input ?? null) as KakaoMindInput | null;
     const sealed = typeof clientInput?.sealed === "string" ? clientInput.sealed : "";
-    if (!sealed || sealed.length > 20_000) return bad("분석 결과를 찾지 못했어요. 캡처를 다시 올려 주세요.");
+    if (!sealed || sealed.length > 80_000) return bad("분석 결과를 찾지 못했어요. 캡처를 다시 올려 주세요.");
     const locked = unsealLocked(sealed);
     if (!locked) return bad("분석 결과가 손상됐어요. 캡처를 다시 올려 주세요.");
 
@@ -79,7 +79,9 @@ export async function POST(req: NextRequest) {
     });
 
     if (!outcome.ok) return bad(outcome.message, outcome.status);
-    const { ok: _ok, ...paid } = outcome;
+    // 응답에서 내부 성공 표시(ok)만 뺀다
+    const paid: Record<string, unknown> = { ...outcome };
+    delete paid.ok;
     return NextResponse.json({ success: true, ...paid });
   } catch (error) {
     console.error("[kakao_mind] unlock error", error instanceof Error ? error.message.slice(0, 120) : "unknown");

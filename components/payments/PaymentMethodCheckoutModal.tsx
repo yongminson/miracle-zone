@@ -181,6 +181,15 @@ export function PaymentMethodCheckoutModal({
       }
 
       const resObj = response && typeof response === "object" ? (response as Record<string, unknown>) : null;
+
+      // 휴대폰은 결제 앱으로 넘어갔다가 결과를 주소에 붙여 돌아온다(그때 각 화면이 이어서 확인한다).
+      // 넘어가기 직전에 결제 식별자 없는 빈 응답이 먼저 올 수 있다 — 여기서 확인을 부르면 "결제 안 됨"으로 접혀
+      // 실제로 결제하고 돌아왔을 때 이어 받을 것이 사라진다(2026-12-08 검토). 식별자가 없으면 돌아오길 기다린다.
+      const responseHasId =
+        !!resObj && ["paymentId", "imp_uid", "impUid", "transactionId", "txId"].some((k) => typeof resObj[k] === "string" && String(resObj[k]).trim());
+      if (isMobile && !responseHasId) {
+        return;
+      }
       const imp_uid = pickPaymentLookupIdFromPortOneResponse(resObj, merchant_uid);
       if (!imp_uid) {
         localStorage.removeItem("vip_mobile_payment_pending");

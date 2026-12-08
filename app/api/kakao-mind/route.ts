@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { KakaoMindInputError, analyzeKakaoChat } from "@/lib/kakao-mind/kakao-mind-ai";
 import { sealLocked } from "@/lib/kakao-mind/kakao-mind-seal";
-import { KAKAO_MIND_MAX_IMAGES, KAKAO_MIND_RELATIONS, type KakaoMindRelation } from "@/lib/kakao-mind/kakao-mind-types";
+import {
+  KAKAO_MIND_CONTEXT_MAX,
+  KAKAO_MIND_MAX_IMAGES,
+  KAKAO_MIND_RELATIONS,
+  type KakaoMindRelation,
+} from "@/lib/kakao-mind/kakao-mind-types";
 
 /**
  * 카톡 속마음 무료 분석 (새 경로, 2026-12-08).
@@ -10,7 +15,7 @@ import { KAKAO_MIND_MAX_IMAGES, KAKAO_MIND_RELATIONS, type KakaoMindRelation } f
  */
 
 export const runtime = "nodejs";
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 /** 캡처 합계 상한(base64 글자 수) — Vercel 요청 크기 4.5MB 안쪽. 화면에서 줄여 보낸다 */
 const MAX_TOTAL_CHARS = 4_000_000;
@@ -43,7 +48,7 @@ function bad(message: string, status = 400) {
 export async function POST(req: NextRequest) {
   if (!process.env.OPENAI_API_KEY) return bad("서버 설정 문제로 분석하지 못했어요.", 503);
   try {
-    const body = (await req.json()) as { images?: unknown; relation?: unknown };
+    const body = (await req.json()) as { images?: unknown; relation?: unknown; context?: unknown };
     const images = Array.isArray(body.images) ? body.images.filter((v): v is string => typeof v === "string") : [];
     if (images.length === 0) return bad("카톡 대화 캡처를 올려 주세요.");
     if (images.length > KAKAO_MIND_MAX_IMAGES) return bad(`캡처는 ${KAKAO_MIND_MAX_IMAGES}장까지 올릴 수 있어요.`);
@@ -55,7 +60,10 @@ export async function POST(req: NextRequest) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (overLimit(ip)) return bad("오늘 분석 횟수를 다 썼어요. 내일 다시 이용해 주세요.", 429);
 
-    const { free, locked } = await analyzeKakaoChat({ images, relation });
+    // 상황 한 줄(선택, 12/8 추가) — 없으면 예전과 같다(토스 옛 화면 호환)
+    const context = typeof body.context === "string" ? body.context.replace(/\s+/g, " ").trim().slice(0, KAKAO_MIND_CONTEXT_MAX) : "";
+
+    const { free, locked } = await analyzeKakaoChat({ images, relation, context });
     return NextResponse.json({ success: true, free, sealed: sealLocked(locked), relation });
   } catch (error) {
     if (error instanceof KakaoMindInputError) return bad(error.message, 422);

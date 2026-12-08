@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaymentMethodCheckoutModal } from "@/components/payments/PaymentMethodCheckoutModal";
 import { logEvent, logTesterOrder } from "@/lib/analytics";
+import { isLikelyPortOneReturnSuccess } from "@/lib/payments/imp-uid";
 import { extractPaymentReturnId } from "@/lib/payments/return-params";
 import { readPendingPaymentState } from "@/lib/payments/pending-payment-state";
 
@@ -197,7 +198,24 @@ export function usePaidProduct<TInput, TPaid extends { input: TInput; reopened: 
       const age = pending ? Date.now() - new Date(pending.savedAt).getTime() : Infinity;
       if (pending?.input && !pending.ids && age < RETURN_WINDOW_MS && !toolsPaymentPending()) {
         // 결제창은 쿼리 없는 주소로 돌려보낸다(PaymentMethodCheckoutModal) — 결제 식별자만 지운다
+        const params = new URLSearchParams(window.location.search);
         window.history.replaceState({}, "", window.location.pathname);
+        // 결제창에서 취소·실패하고 돌아온 경우(주소에 code·message) — 확인을 부르지 않고 바로 알린다
+        if (!isLikelyPortOneReturnSuccess(params, returnId)) {
+          writeJson(pendingKey, null);
+          const reason = (params.get("message") || params.get("error_msg") || "").slice(0, 120);
+          // 결제창에서 돌아온 직후 한 번만 — 주소의 결과를 화면에 옮기는 것
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setError(reason ? `결제가 완료되지 않았어요 (${reason}). 다시 시도할 수 있어요.` : "결제가 취소됐어요. 다시 시도할 수 있어요.");
+          void logEvent("payment_fail", {
+            product: configRef.current.product,
+            amount: configRef.current.priceWon,
+            method: "mobile_return",
+            reason: reason || "cancel",
+            code: params.get("code") || params.get("error_code") || null,
+          });
+          return;
+        }
         void requestDetail({ paymentId: returnId }, pending.input);
       }
       return;
