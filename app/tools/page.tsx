@@ -6021,11 +6021,12 @@ function PalmistryTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolea
     const palmSaved = localStorage.getItem("pendingPalmistryData");
     const savedImage = localStorage.getItem("pendingPalmistryImage");
 
+    let restoredFree: any = null;
     if (palmSaved) {
       try {
         const parsed = JSON.parse(palmSaved);
         if (parsed.hand) savedHandRef.current = parsed.hand;
-        if (parsed.freeResult) setFreeResult(parsed.freeResult);
+        if (parsed.freeResult) { setFreeResult(parsed.freeResult); restoredFree = parsed.freeResult; }
       } catch(e) {}
       localStorage.removeItem("pendingPalmistryData");
     }
@@ -6057,6 +6058,8 @@ function PalmistryTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolea
         formData.append("image", file);
         formData.append("hand", savedHandRef.current || "right");
         formData.append("isPremium", "true");
+        // 무료에서 읽은 선 모양을 그대로 넘긴다(12/8) — 유료에서 다시 읽으면 등급·풀이가 달라질 수 있었다
+        if (restoredFree?.palmFeatures) formData.append("features", JSON.stringify({ features: restoredFree.palmFeatures, uncertain: restoredFree.palmUncertain || [] }));
         const apiRes = await fetch("/api/palmistry", { method: "POST", body: formData });
         const data = await apiRes.json();
         if (data.error) { alert(data.error); return; }
@@ -6124,6 +6127,8 @@ function PalmistryTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolea
       formData.append("image", targetFile);
       formData.append("hand", savedHandRef.current || hand);
       formData.append("isPremium", "true");
+      // 무료에서 읽은 선 모양을 그대로 넘긴다(12/8) — 유료에서 다시 읽으면 등급·풀이가 달라질 수 있었다
+      if (freeResult?.palmFeatures) formData.append("features", JSON.stringify({ features: freeResult.palmFeatures, uncertain: freeResult.palmUncertain || [] }));
       const res = await fetch("/api/palmistry", { method: "POST", body: formData });
       const data = await res.json();
       console.log("손금 API 응답:", JSON.stringify(data).slice(0, 500));
@@ -6486,6 +6491,24 @@ function PalmistryTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolea
             {premiumResult ? (
               <div className="space-y-3">
                 <p className="text-center text-sm font-bold text-yellow-400">✨ 심층 손금 분석 리포트</p>
+                {premiumResult.overallGrade && (
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+                    <p className="text-xs text-white/50 mb-1">손금 종합 등급</p>
+                    <p className={`text-3xl font-bold ${GRADE_COLOR[premiumResult.overallGrade] ?? "text-white"}`}>{premiumResult.overallGrade}</p>
+                    {premiumResult.gradeDesc && <p className="text-xs text-white/60 mt-1">{premiumResult.gradeDesc}</p>}
+                    {premiumResult.personality && <p className="text-sm text-white/80 mt-2">{premiumResult.personality}</p>}
+                  </div>
+                )}
+                {/* 4대 손금선 풀이(12/8 추가 — 예전엔 유료 화면에 선 풀이가 없었다) */}
+                {PALM_LINES.map((line) => (
+                  premiumResult[line.key] && (
+                    <div key={line.key} className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                      <p className="text-sm font-bold text-yellow-400 mb-0.5">{line.label} <span className="text-xs font-normal text-white/40">— {line.desc}</span></p>
+                      <p className="text-[10px] text-white/35 mb-2 italic">{line.tip}</p>
+                      <p className="text-sm leading-relaxed text-white/80">{premiumResult[line.key]}</p>
+                    </div>
+                  )
+                ))}
                 {PREMIUM_SECTIONS.map((section) => (
                   premiumResult[section.key] && (
                     <div key={section.key} className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -6494,6 +6517,9 @@ function PalmistryTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolea
                     </div>
                   )
                 ))}
+                <p className="pt-1 text-center text-[11px] leading-relaxed text-white/35">
+                  전통 손금 해석을 바탕으로 한 재미용 풀이예요. 건강이 걱정되면 전문가와 상담해 주세요.
+                </p>
               </div>
             ) : (
               <div className="rounded-2xl border border-yellow-500/30 bg-gradient-to-b from-yellow-500/10 to-amber-900/10 p-5 text-center">
