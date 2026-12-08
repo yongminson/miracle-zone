@@ -175,8 +175,8 @@ export function MatchDeep({
             rows={[
               { label: "궁합 점수·항목별 점수", free: true, paid: true },
               { label: "대화·돈·애정·미래", free: "점수만", paid: "영역마다 풀이와 조언" },
-              { label: "부딪히기 쉬운 순간", free: "1가지", paid: "3가지와 해결법" },
-              { label: "함께하면 좋은 날", free: "한 줄", paid: "앞으로 30일 날짜" },
+              { label: "부딪히기 쉬운 순간", free: "첫머리만", paid: "3가지와 해결법" },
+              { label: "함께하면 좋은 날", free: "첫머리만", paid: "앞으로 30일 날짜" },
               { label: "오래 가는 두 사람의 습관", free: false, paid: true },
             ]}
           />
