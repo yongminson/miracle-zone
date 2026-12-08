@@ -5765,7 +5765,7 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                     <select value={myInfo.calendar} onChange={e=>setMyInfo({...myInfo, calendar: e.target.value})} className="w-24 rounded-xl bg-black/40 border border-white/10 px-2 py-3 text-white focus:border-rose-400 focus:outline-none text-sm">
                       <option value="solar">양력</option><option value="lunar">음력</option><option value="lunar-leap">음력 윤달</option>
                     </select>
-                    <input type="tel" maxLength={10} placeholder="생년월일 (예: 19900101)" value={myInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setMyInfo({...myInfo, birthDate: val}))} className="flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-rose-400 focus:outline-none" />
+                    <input type="tel" maxLength={10} placeholder="생년월일 (예: 19900101)" value={myInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setMyInfo({...myInfo, birthDate: val}))} className="min-w-0 flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-rose-400 focus:outline-none" />
                   </div>
 
                   <select value={myInfo.birthTime} onChange={e=>setMyInfo({...myInfo, birthTime: e.target.value})} className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-white focus:border-rose-400 focus:outline-none text-sm">
@@ -5804,7 +5804,7 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                     <select value={partnerInfo.calendar} onChange={e=>setPartnerInfo({...partnerInfo, calendar: e.target.value})} className="w-24 rounded-xl bg-black/40 border border-white/10 px-2 py-3 text-white focus:border-orange-400 focus:outline-none text-sm">
                       <option value="solar">양력</option><option value="lunar">음력</option><option value="lunar-leap">음력 윤달</option>
                     </select>
-                    <input type="tel" maxLength={10} placeholder="생년월일 (예: 19920505)" value={partnerInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setPartnerInfo({...partnerInfo, birthDate: val}))} className="flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-orange-400 focus:outline-none" />
+                    <input type="tel" maxLength={10} placeholder="생년월일 (예: 19920505)" value={partnerInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setPartnerInfo({...partnerInfo, birthDate: val}))} className="min-w-0 flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-orange-400 focus:outline-none" />
                   </div>
 
                   <select value={partnerInfo.birthTime} onChange={e=>setPartnerInfo({...partnerInfo, birthTime: e.target.value})} className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-white focus:border-orange-400 focus:outline-none text-sm">
