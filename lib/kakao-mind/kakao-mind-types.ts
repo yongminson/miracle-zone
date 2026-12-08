@@ -58,6 +58,34 @@ export type KakaoMindFree = {
   shortChat?: boolean;
   /** (12/8 개선) 계산으로 뽑은 대화 지표 일부(무료 미리보기) */
   metrics?: KakaoMindMetric[];
+  /** (12/8 사주 결합) 두 사람 생일을 넣었을 때만 — 사주 궁합 점수·등급(계산, AI 아님) */
+  saju?: { score: number; grade: string; partnerNick: string };
+};
+
+/** 사주 결합 — 한 사람의 타고난 카톡 기질(일간 고정 표) */
+export type KakaoMindSajuPerson = {
+  /** 예) 기토(己) */
+  dayMaster: string;
+  /** 예) 포근한 들판 */
+  nick: string;
+  zodiac: string;
+  style: string;
+  upset: string;
+  works: string;
+};
+
+/** 사주 결합 — 궁합 엔진 계산 결과(AI 없음) */
+export type KakaoMindSaju = {
+  score: number;
+  grade: string;
+  stemRelation: "합" | "상생" | "같은 기운" | "상극";
+  dayBranchRelation: "합" | "충" | "무난";
+  relationLine: string;
+  branchLine: string;
+  me: KakaoMindSajuPerson;
+  partner: KakaoMindSajuPerson;
+  luckyDay: string;
+  carefulDay: string;
 };
 
 /** 받아 적은 대화 한 줄 */
@@ -91,6 +119,10 @@ export type KakaoMindLocked = {
   avoid?: { text: string; why: string }[];
   /** (12/8 개선) 앞으로 며칠 이렇게 — 짧은 행동 안내 */
   nextStep?: string;
+  /** (12/8 사주 결합) 계산 결과 */
+  saju?: KakaoMindSaju;
+  /** (12/8 사주 결합) 대화 속 신호를 두 사람 기질로 풀이한 글(AI) */
+  sajuReading?: string;
 };
 
 /** 유료 결제에 쓰는 입력값 — 기기에 남고 서버로 간다(대화 원문은 암호 봉투 안에만 있다) */

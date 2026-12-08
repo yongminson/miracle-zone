@@ -9,6 +9,7 @@ import {
   type KakaoMindRelation,
 } from "./kakao-mind-types";
 import { computeKakaoMetrics, findQuoteSpeaker, isShortChat } from "./kakao-mind-metrics";
+import { buildKakaoSaju, type KakaoSajuInput } from "./kakao-mind-saju";
 
 /**
  * 카톡 대화 캡처 → 호감도·속마음 분석 (AI 한 번 호출로 무료·유료 부분을 함께 만든다).
@@ -68,6 +69,22 @@ const SYSTEM = `너는 한국 20~30대가 쓰는 연애·관계 상담 앱의 "�
 }
 replies 는 정확히 3개, transcript 마지막 흐름에 바로 이어 보낼 수 있게 쓴다. avoid 는 1~2개.`;
 
+/** 두 사람 생일이 있을 때만 덧붙이는 지시 — 사주 계산은 서버가 했고, AI 는 대화와 이어 풀이만 한다 */
+const SAJU_RULES = `
+
+[사주 결합 — 아래 "사주 계산 결과"가 함께 오면]
+- 이 앱은 명리(사주) 해석 콘텐츠다. 사주 계산 결과는 서버가 만세력으로 계산한 것이고, 각 사람의 "카톡 기질"은 그 일간의 정해진 풀이다.
+  거기 없는 사주 용어·신살·운세는 지어내지 않는다.
+- JSON 에 "sajuReading" 을 추가한다: 3문단, 문단 사이 빈 줄, 말투는 trueMind 와 똑같이(예시의 어미는 맞춰 바꾼다).
+  · 1문단: 상대의 기질(평소·서운할 때)과 transcript 속 상대의 실제 말 하나를 이어서 해석한다.
+  · 2문단: 또 다른 실제 말·답장 시간 하나를 기질로 해석한다. 내 기질이 이 대화에서 어떻게 작용했는지도 짚는다.
+  · 3문단: 두 사람 기운 관계(합·상생·같은 기운·상극, 배우자 자리)로 본 이 대화의 흐름과, 상대 기질에 "통하는 말"로 푸는 법.
+- 해석은 단정형으로 쓴다. 예) "기토는 서운해도 티를 안 내는 기질이라, 마지막 'ㅇㅇ'은 화난 게 아니라 생각을 정리하는 중이에요."
+- 대화가 기질과 어긋나면 그 차이 자체를 가장 중요한 신호로 읽는다.
+  예) "서운함을 잘 말하지 않는 을목이 '서운하다'고 직접 말했다는 건, 그만큼 오래 쌓였다는 뜻이에요."
+- 금지: "사주만으로는 알 수 없다", "단정하기 어렵다", "참고하면", "~로 볼 수도 있다" 같은 빠져나가는 말(아래에 재미용 안내가 따로 있다).
+- 점수(score)는 대화 근거로 정한다. trueMind·replies 에도 상대 기질의 "통하는 말"을 반영한다(예: 재촉에 약한 기질이면 재촉하지 않는 답장).`;
+
 function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
@@ -90,13 +107,24 @@ export async function analyzeKakaoChat(params: {
   images: string[];
   relation: KakaoMindRelation;
   context?: string;
+  /** 두 사람 생일(선택) — 둘 다 있을 때만 사주를 합친다 */
+  saju?: { me: KakaoSajuInput; partner: KakaoSajuInput } | null;
 }): Promise<{ free: KakaoMindFree; locked: KakaoMindLocked }> {
   const relationLabel = KAKAO_MIND_RELATIONS.find((r) => r.value === params.relation)?.label ?? "썸";
   const context = params.context?.trim();
+  // 사주 계산(AI 없음) — 날짜가 틀리면 여기서 한국어 오류로 멈춘다(돈 드는 AI 호출 전에)
+  let sajuFacts = "";
+  if (params.saju) {
+    try {
+      sajuFacts = buildKakaoSaju(params.saju.me, params.saju.partner, "상대").facts;
+    } catch (e) {
+      throw new KakaoMindInputError(e instanceof Error ? e.message : "생년월일을 확인해 주세요.");
+    }
+  }
   const completion = await openai.chat.completions.create({
     model: PAID_MODEL,
     messages: [
-      { role: "system", content: SYSTEM },
+      { role: "system", content: sajuFacts ? SYSTEM + SAJU_RULES : SYSTEM },
       {
         role: "user",
         content: [
@@ -105,6 +133,7 @@ export async function analyzeKakaoChat(params: {
             text:
               `두 사람의 관계: ${relationLabel} (점수 이름: ${KAKAO_MIND_SCORE_LABEL[params.relation]}).` +
               (context ? `\n올린 사람이 적은 상황(참고용): ${context}` : "") +
+              (sajuFacts ? `\n\n[사주 계산 결과 — "나"는 캡처를 올린 사람, "상대"는 대화 상대]\n${sajuFacts}` : "") +
               `\n아래 캡처를 순서대로 받아 적고 분석해서 JSON 으로만 답해.`,
           },
           ...params.images.map((url) => ({ type: "image_url" as const, image_url: { url, detail: "high" as const } })),
@@ -158,17 +187,22 @@ export async function analyzeKakaoChat(params: {
   if (!Number.isFinite(score) || !trueMind || replies.length < 3) throw new Error("kakao-mind: incomplete analysis");
 
   const metrics = computeKakaoMetrics(transcript);
+  const partner = str(raw.partner, 20) || "상대";
+  // 화면용 사주는 AI 가 읽은 상대 이름으로 다시 계산한다(같은 계산이라 결과는 같고 이름만 바뀐다)
+  const saju = params.saju ? buildKakaoSaju(params.saju.me, params.saju.partner, partner === "상대" ? "" : partner).saju : undefined;
+  const sajuReading = saju ? str(raw.sajuReading, 2500) || undefined : undefined;
 
   return {
     free: {
       score,
       temperature: str(raw.temperature, 40) || "온도 측정 중",
       summary: str(raw.summary, 120),
-      partner: str(raw.partner, 20) || "상대",
+      partner,
       keyLineCount: keyLines.length,
       lineCount: transcript.length,
       shortChat: isShortChat(transcript),
       metrics: metrics.filter((m) => m.key === "count" || m.key === "question"),
+      ...(saju ? { saju: { score: saju.score, grade: saju.grade, partnerNick: saju.partner.nick } } : {}),
     },
     locked: {
       trueMind,
@@ -179,6 +213,7 @@ export async function analyzeKakaoChat(params: {
       pattern: str(raw.pattern, 120) || undefined,
       avoid,
       nextStep: str(raw.nextStep, 600) || undefined,
+      ...(saju ? { saju, sajuReading } : {}),
     },
   };
 }

@@ -34,6 +34,50 @@ const FREE_DAY_KEY = "kakao_mind_free_day";
 const BONUS_DAY_KEY = "kakao_mind_bonus_day";
 /** 마지막 무료 분석(점수·암호 봉투만 — 대화 원문 없음). 결제 전에 나갔다 와도, 다른 대화를 보러 가도 다시 살 수 있게 */
 const LAST_KEY = "kakao_mind_last_v1";
+/** (12/8 사주 결합) 두 사람 생일 — 이 기기에만 저장해 다음 분석 때 다시 안 적게 */
+const BIRTH_KEY = "kakao_mind_birth_v1";
+
+type BirthForm = { date8: string; calendar: "solar" | "lunar"; gender: "male" | "female" };
+const EMPTY_BIRTH: BirthForm = { date8: "", calendar: "solar", gender: "female" };
+
+/** 8자리 → YYYY-MM-DD. 형식·범위가 틀리면 null (실제 있는 날짜인지는 서버 만세력이 확인) */
+function toBirthDate(date8: string): string | null {
+  const m = /^(19[3-9]\d|20[0-2]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.exec(date8);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+function BirthFields({ who, value, onChange }: { who: string; value: BirthForm; onChange: (v: BirthForm) => void }) {
+  const chip = (on: boolean) =>
+    `rounded-lg border px-2 py-1.5 text-[11px] transition ${on ? "border-violet-400/60 bg-violet-500/15 text-violet-100" : "border-white/15 text-white/45"}`;
+  return (
+    <div>
+      <p className="text-[11px] font-bold text-violet-100/80">{who} <span className="font-normal text-white/40">생년월일 8자리</span></p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={8}
+          value={value.date8}
+          onChange={(e) => onChange({ ...value, date8: e.target.value.replace(/\D/g, "").slice(0, 8) })}
+          placeholder="예) 19970503"
+          className="w-28 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-2.5 py-1.5 text-[13px] text-white placeholder:text-white/30 focus:border-violet-400/60 focus:outline-none"
+        />
+        <button type="button" className={chip(value.calendar === "solar")} onClick={() => onChange({ ...value, calendar: "solar" })}>
+          양력
+        </button>
+        <button type="button" className={chip(value.calendar === "lunar")} onClick={() => onChange({ ...value, calendar: "lunar" })}>
+          음력
+        </button>
+        <button type="button" className={chip(value.gender === "female")} onClick={() => onChange({ ...value, gender: "female" })}>
+          여
+        </button>
+        <button type="button" className={chip(value.gender === "male")} onClick={() => onChange({ ...value, gender: "male" })}>
+          남
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const CONTEXT_PLACEHOLDER: Record<KakaoMindRelation, string> = {
   some: "예) 소개로 만나 2주째 연락 중, 요즘 답장이 늦어졌어요",
@@ -138,6 +182,9 @@ export function KakaoMindClient() {
   /** 마지막 무료 분석 — 입력 화면에서 "방금 결과 보기"로 돌아갈 수 있게 */
   const [last, setLast] = useState<KakaoMindInput | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
+  const [sajuOpen, setSajuOpen] = useState(false);
+  const [myBirth, setMyBirth] = useState<BirthForm>(EMPTY_BIRTH);
+  const [partnerBirth, setPartnerBirth] = useState<BirthForm>({ ...EMPTY_BIRTH, gender: "male" });
   const fileRef = useRef<HTMLInputElement>(null);
 
   const paid = usePaidProduct<KakaoMindInput, KakaoMindPaid>(
@@ -164,6 +211,23 @@ export function KakaoMindClient() {
     setInput((cur) => cur ?? saved);
   }, []);
 
+  // 지난번에 넣은 두 사람 생일 되살리기
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(BIRTH_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { me?: BirthForm; partner?: BirthForm };
+      if (saved.me?.date8) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMyBirth({ ...EMPTY_BIRTH, ...saved.me });
+        setSajuOpen(true);
+      }
+      if (saved.partner?.date8) setPartnerBirth({ ...EMPTY_BIRTH, ...saved.partner });
+    } catch {
+      // 무시
+    }
+  }, []);
+
   const pickFiles = useCallback(async (files: FileList | null) => {
     if (!files?.length) return;
     setError(null);
@@ -181,6 +245,24 @@ export function KakaoMindClient() {
     if (images.length === 0) {
       setError("카톡 대화 캡처를 1장 이상 올려 주세요.");
       return;
+    }
+    // 사주(선택) — 둘 다 넣었을 때만. 하나만 넣었으면 알려 준다
+    let saju: { me: object; partner: object } | undefined;
+    if (sajuOpen && (myBirth.date8 || partnerBirth.date8)) {
+      const meDate = toBirthDate(myBirth.date8);
+      const partnerDate = toBirthDate(partnerBirth.date8);
+      if (!meDate || !partnerDate) {
+        setError(
+          !myBirth.date8 || !partnerBirth.date8
+            ? "사주로 보려면 두 사람 생일을 모두 넣어 주세요. (비워 두면 대화만으로 분석해요)"
+            : "생년월일 8자리를 확인해 주세요. 예) 19970503",
+        );
+        return;
+      }
+      saju = {
+        me: { birthDate: meDate, calendarType: myBirth.calendar, gender: myBirth.gender },
+        partner: { birthDate: partnerDate, calendarType: partnerBirth.calendar, gender: partnerBirth.gender },
+      };
     }
     let unlimited = false;
     let usingBonus = false;
@@ -211,7 +293,7 @@ export function KakaoMindClient() {
       const res = await fetch(`${API_BASE}/api/kakao-mind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ images, relation, context: context.trim() || undefined }),
+        body: JSON.stringify({ images, relation, context: context.trim() || undefined, saju }),
       });
       const json = (await res.json()) as { success?: boolean; message?: string; free?: KakaoMindFree; sealed?: string };
       if (!res.ok || !json.success || !json.free || !json.sealed) {
@@ -225,6 +307,7 @@ export function KakaoMindClient() {
       setImages([]);
       try {
         localStorage.setItem(LAST_KEY, JSON.stringify(next));
+        if (saju) localStorage.setItem(BIRTH_KEY, JSON.stringify({ me: myBirth, partner: partnerBirth }));
         if (!unlimited) localStorage.setItem(usingBonus ? BONUS_DAY_KEY : FREE_DAY_KEY, kstDay());
       } catch {
         // 무시
@@ -236,6 +319,7 @@ export function KakaoMindClient() {
         short: json.free.shortChat ?? null,
         context: !!context.trim(),
         bonus: usingBonus,
+        saju: !!json.free.saju,
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -243,7 +327,7 @@ export function KakaoMindClient() {
     } finally {
       setBusy(false);
     }
-  }, [context, images, last, paid, relation]);
+  }, [context, images, last, myBirth, paid, partnerBirth, relation, sajuOpen]);
 
   const result = paid.paid && input && paid.paid.input.sealed === input.sealed ? paid.paid : null;
   const owned = input ? !!paid.owned(input) : false;
@@ -285,6 +369,19 @@ export function KakaoMindClient() {
                 </p>
               ) : null}
             </section>
+
+            {free.saju ? (
+              <section className="rounded-3xl border border-violet-400/30 bg-gradient-to-b from-violet-950/40 to-black/40 p-4 text-center">
+                <p className="text-[11px] text-violet-200/70">만세력으로 계산한 두 사람 사주 궁합</p>
+                <p className="mt-1 text-2xl font-black text-violet-100">
+                  🔮 {free.saju.score}점 <span className="text-base text-violet-200/80">· {free.saju.grade}</span>
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-white/65">
+                  {free.partner}님은 타고난 <b className="text-violet-100">‘{free.saju.partnerNick}’</b> 기질이에요.
+                  {result ? "" : " 대화 속 말투를 이 기질로 풀어 본 해석은 아래 잠금 해제 후 열려요."}
+                </p>
+              </section>
+            ) : null}
 
             {free.metrics?.length ? (
               <section className="rounded-3xl border border-white/10 bg-black/40 p-4">
@@ -330,6 +427,46 @@ export function KakaoMindClient() {
                     ))}
                   </div>
                 </section>
+
+                {detail.saju ? (
+                  <section className="rounded-3xl border border-violet-400/30 bg-gradient-to-b from-violet-950/40 to-black/40 p-5">
+                    <h3 className="text-sm font-bold text-violet-100">🔮 사주로 읽은 두 사람의 대화</h3>
+                    <p className="mt-1 text-[11px] text-white/45">
+                      궁합 {detail.saju.score}점({detail.saju.grade}) · 기질은 만세력 계산, 해석은 실제 대화와 이어서 풀었어요.
+                    </p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {[
+                        { who: `${free.partner}님`, p: detail.saju.partner },
+                        { who: "나", p: detail.saju.me },
+                      ].map(({ who, p }) => (
+                        <div key={who} className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                          <p className="text-[13px] font-black text-violet-100">
+                            {who} · {p.nick}
+                          </p>
+                          <p className="text-[10px] text-white/40">
+                            일간 {p.dayMaster} · {p.zodiac}띠
+                          </p>
+                          <p className="mt-2 text-xs leading-relaxed text-white/70">💬 {p.style}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-white/70">😶 서운할 때: {p.upset}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-violet-200/80">✨ 통하는 말: {p.works}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {detail.sajuReading ? (
+                      <div className="mt-4 space-y-3 text-sm leading-relaxed text-white/80">
+                        {detail.sajuReading.split(/\n\s*\n/).map((para, i) => (
+                          <p key={i}>{para}</p>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="mt-4 space-y-1.5 rounded-2xl bg-white/[0.04] p-3 text-xs leading-relaxed text-white/65">
+                      <p>☯ {detail.saju.relationLine}</p>
+                      <p>💞 {detail.saju.branchLine}</p>
+                      {detail.saju.luckyDay ? <p>🌤 이야기 꺼내기 좋은 날: {detail.saju.luckyDay}</p> : null}
+                      {detail.saju.carefulDay ? <p>⚡ 예민한 대화 피할 날: {detail.saju.carefulDay}</p> : null}
+                    </div>
+                  </section>
+                ) : null}
 
                 {detail.metrics?.length ? (
                   <section className="rounded-3xl border border-white/10 bg-black/40 p-4">
@@ -447,6 +584,9 @@ export function KakaoMindClient() {
                 <div className="mt-4 space-y-2.5">
                   {[
                     ["💗", "숨겨진 진짜 속마음 + 말투 유형", "대화 속 실제 말과 시간을 짚으며 풀어 드려요"],
+                    ...(free.saju
+                      ? [["🔮", "사주로 읽은 두 사람의 대화", "그 말투가 화난 건지 정리 중인지, 타고난 기질로 풀어 드려요"]]
+                      : []),
                     ["📊", "대화 지표 전체", "말 길이·ㅋㅋ·답장 간격·먼저 말 건 쪽까지, 숫자와 뜻"],
                     [
                       "🎯",
@@ -651,6 +791,25 @@ export function KakaoMindClient() {
                 placeholder={CONTEXT_PLACEHOLDER[relation]}
                 className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-[13px] text-white placeholder:text-white/30 focus:border-pink-400/60 focus:outline-none"
               />
+            </div>
+
+            <div className="rounded-2xl border border-violet-400/25 bg-violet-950/20 p-3">
+              <button type="button" onClick={() => setSajuOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+                <span>
+                  <span className="block text-[13px] font-bold text-violet-100">🔮 두 사람 생일도 넣으면 사주로 더 깊게</span>
+                  <span className="block text-[11px] text-white/45">선택 · 그 말투가 화난 건지, 원래 기질인지 구분해 드려요</span>
+                </span>
+                <span className="shrink-0 pl-2 text-xs text-violet-200">{sajuOpen ? "접기 ▲" : "넣기 ▼"}</span>
+              </button>
+              {sajuOpen ? (
+                <div className="mt-3 space-y-3">
+                  <BirthFields who="나" value={myBirth} onChange={setMyBirth} />
+                  <BirthFields who="상대" value={partnerBirth} onChange={setPartnerBirth} />
+                  <p className="text-[10px] leading-relaxed text-white/40">
+                    태어난 시간은 몰라도 돼요. 생일은 이 기기에만 저장되고, 분석이 끝나면 서버에 남지 않아요.
+                  </p>
+                </div>
+              ) : null}
             </div>
 
             {error ? <p className="rounded-xl bg-rose-500/10 px-3 py-2.5 text-center text-xs leading-relaxed text-rose-200">{error}</p> : null}

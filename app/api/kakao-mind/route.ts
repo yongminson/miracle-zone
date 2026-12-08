@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { KakaoMindInputError, analyzeKakaoChat } from "@/lib/kakao-mind/kakao-mind-ai";
 import { sealLocked } from "@/lib/kakao-mind/kakao-mind-seal";
+import { readSajuInput } from "@/lib/kakao-mind/kakao-mind-saju";
 import {
   KAKAO_MIND_CONTEXT_MAX,
   KAKAO_MIND_MAX_IMAGES,
@@ -48,7 +49,7 @@ function bad(message: string, status = 400) {
 export async function POST(req: NextRequest) {
   if (!process.env.OPENAI_API_KEY) return bad("서버 설정 문제로 분석하지 못했어요.", 503);
   try {
-    const body = (await req.json()) as { images?: unknown; relation?: unknown; context?: unknown };
+    const body = (await req.json()) as { images?: unknown; relation?: unknown; context?: unknown; saju?: unknown };
     const images = Array.isArray(body.images) ? body.images.filter((v): v is string => typeof v === "string") : [];
     if (images.length === 0) return bad("카톡 대화 캡처를 올려 주세요.");
     if (images.length > KAKAO_MIND_MAX_IMAGES) return bad(`캡처는 ${KAKAO_MIND_MAX_IMAGES}장까지 올릴 수 있어요.`);
@@ -63,7 +64,13 @@ export async function POST(req: NextRequest) {
     // 상황 한 줄(선택, 12/8 추가) — 없으면 예전과 같다(토스 옛 화면 호환)
     const context = typeof body.context === "string" ? body.context.replace(/\s+/g, " ").trim().slice(0, KAKAO_MIND_CONTEXT_MAX) : "";
 
-    const { free, locked } = await analyzeKakaoChat({ images, relation, context });
+    // 두 사람 생일(선택, 12/8 사주 결합) — 둘 다 맞는 형식일 때만 쓴다. 없으면 예전과 같다
+    const sajuRaw = (body.saju ?? {}) as { me?: unknown; partner?: unknown };
+    const sajuMe = readSajuInput(sajuRaw.me);
+    const sajuPartner = readSajuInput(sajuRaw.partner);
+    const saju = sajuMe && sajuPartner ? { me: sajuMe, partner: sajuPartner } : null;
+
+    const { free, locked } = await analyzeKakaoChat({ images, relation, context, saju });
     return NextResponse.json({ success: true, free, sealed: sealLocked(locked), relation });
   } catch (error) {
     if (error instanceof KakaoMindInputError) return bad(error.message, 422);
