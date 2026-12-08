@@ -78,6 +78,8 @@ ${describeNameFacts(analysis)}
     parsed.yinYangBalance = analysis.fields.yinYangBalance;
     parsed.strokes = analysis.fields.strokes;
     parsed.renameNeeded = analysis.renameNeeded;
+    // 글자별 한자·원획 — 화면에서 "普 12획"처럼 보여 줘 잘못 고른 이체자를 바로 알게(12/8, 응답에 칸 하나 추가)
+    parsed.charStrokes = analysis.chars.map((c) => ({ hangul: c.hangul, hanja: c.hanja, strokes: c.strokes }));
     // gpt-6 회피 문장 걸러 내기(2026-12-08)
     for (const k of ["freeSummary", "freeWeakness", "gradeReason", "renameReason"]) {
       if (typeof parsed[k] === "string") parsed[k] = stripHedges(parsed[k], 8);

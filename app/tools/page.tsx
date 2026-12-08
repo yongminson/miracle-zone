@@ -2775,7 +2775,9 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
   const [hanjaModalData, setHanjaModalData] = useState<{ char: string; options: string[] }[]>([]);
   const [hanjaModalTargetChar, setHanjaModalTargetChar] = useState<string | null>(null);
   const [hanjaModalTargetIndex, setHanjaModalTargetIndex] = useState(0);
-  const [hanjaModalResults, setHanjaModalResults] = useState<{ hanja: string; meaning: string }[]>([]);
+  const [hanjaModalResults, setHanjaModalResults] = useState<{ hanja: string; meaning: string; strokes?: number }[]>([]);
+  // 고른 한자의 원획(서버 후보 목록에서 받음) — "普 12획"처럼 바로 보여 준다(12/8)
+  const [hanjaStrokeMap, setHanjaStrokeMap] = useState<Record<string, number>>({});
   const [hanjaModalLoading, setHanjaModalLoading] = useState(false);
   const [hanjaSelections, setHanjaSelections] = useState<string[]>([]);
   const [showNameResult, setShowNameResult] = useState(false);
@@ -3236,6 +3238,11 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "한자 검색 중 오류가 발생했습니다.");
       setHanjaModalResults(data.results ?? []);
+      setHanjaStrokeMap((prev) => {
+        const next = { ...prev };
+        for (const r of data.results ?? []) if (r?.hanja && r?.strokes) next[r.hanja] = r.strokes;
+        return next;
+      });
     } catch (err) {
       alert(err instanceof Error ? err.message : "한자 검색 중 오류가 발생했습니다.");
       setShowHanjaModal(false);
@@ -3268,7 +3275,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
   const getNameCacheKey = () => {
     // v6: 2026-11-03 획수·4격을 계산으로 바꿈. 예전 키엔 한자가 없어 한자를 바꿔도 같은 날 예전 결과가 나왔다
     const today = getKstDateKey();
-    return `${NAME_CACHE_PREFIX}v6-${today}-${nameInput}-${nameHanja}-${hanjaSelections.join("|")}-${nameBirthDate}-${nameBirthTime}-${nameGender}`;
+    return `${NAME_CACHE_PREFIX}v7-${today}-${nameInput}-${nameHanja}-${hanjaSelections.join("|")}-${nameBirthDate}-${nameBirthTime}-${nameGender}`;
   };
 
   const handleNameAnalyze = async (e: React.FormEvent) => {
@@ -4000,7 +4007,10 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                             한자
                           </button>
                           {hanjaSelections[i] && (
-                            <span className="text-sm text-amber-300/90">{hanjaSelections[i]}</span>
+                            <span className="text-sm text-amber-300/90">
+                              {hanjaSelections[i]}
+                              {hanjaStrokeMap[hanjaSelections[i]] ? <span className="ml-0.5 text-[10px] text-white/50">{hanjaStrokeMap[hanjaSelections[i]]}획</span> : null}
+                            </span>
                           )}
                         </div>
                       ))}
@@ -4028,6 +4038,12 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                     <p className="mb-2 text-sm font-bold text-yellow-400/90">
                       {nameInput} {nameHanja && `(${nameHanja})`}
                     </p>
+                    {Array.isArray(nameResultData?.charStrokes) && nameResultData.charStrokes.some((c) => c?.hanja) && (
+                      <p className="mb-2 text-xs text-white/60">
+                        {nameResultData.charStrokes.filter((c) => c?.hanja).map((c) => `${c.hanja} ${c.strokes ?? "?"}획`).join(" · ")}
+                        <span className="block text-[10px] text-white/35">획수가 생각과 다르면 모양이 다른 한자예요. 다시 골라 주세요</span>
+                      </p>
+                    )}
                     <p className="text-sm leading-relaxed text-white/90">
                       {nameResultData?.freeSummary ?? "분석 결과를 불러올 수 없습니다."}
                     </p>
@@ -4337,6 +4353,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                           >
                             <span className="text-3xl font-serif text-blue-300/90 mb-1 drop-shadow-md">{item.hanja}</span>
                             <span className="text-[11px] text-white/90 line-clamp-1 leading-tight bg-black/40 px-2 py-1 rounded w-full truncate">{item.meaning.split(',')[0]}</span>
+                            {item.strokes ? <span className="mt-0.5 text-[10px] text-white/45">{item.strokes}획</span> : null}
                           </button>
                         ))}
                       </div>
@@ -4347,7 +4364,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                             <span>전체 한자 보기 ({hanjaModalResults.length - 12}개 더보기) ▾</span>
                           </summary>
                           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-4 opacity-70 hover:opacity-100 transition-opacity">
-                          {[...hanjaModalResults.slice(12)].sort((a, b) => a.meaning.localeCompare(b.meaning, 'ko-KR')).map((item, idx) => (
+                          {hanjaModalResults.slice(12).map((item, idx) => (
                               <button
                                 key={`all-${item.hanja}-${idx}`}
                                 type="button"
@@ -4356,6 +4373,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                               >
                                 <span className="text-2xl font-serif text-blue-200/50 mb-1">{item.hanja}</span>
                                 <span className="text-[10px] text-white/50 line-clamp-1 leading-tight w-full truncate">{item.meaning.split(',')[0]}</span>
+                                {item.strokes ? <span className="text-[9px] text-white/35">{item.strokes}획</span> : null}
                               </button>
                             ))}
                           </div>
