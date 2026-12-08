@@ -100,6 +100,15 @@ function parseBirthTime(raw: string | null | undefined): { hour: number; minute:
   return { hour, minute, known: true };
 }
 
+/** 납음은 계산 라이브러리가 중국 간체로 준다(霹雳火) — 한국에서 쓰는 정자(霹靂火)로 바꾼다(12/8) */
+const SIMPLIFIED_TO_TRADITIONAL: Record<string, string> = {
+  炉: "爐", 剑: "劍", 锋: "鋒", 头: "頭", 涧: "澗", 蜡: "蠟", 杨: "楊",
+  雳: "靂", 长: "長", 灯: "燈", 驿: "驛", 钗: "釵", 钏: "釧",
+};
+function toTraditional(value: string): string {
+  return Array.from(value).map((ch) => SIMPLIFIED_TO_TRADITIONAL[ch] ?? ch).join("");
+}
+
 function ganjiToKorean(value: string): string {
   if (value.length < 2) return value;
   return `${STEM_KO[value[0]] ?? value[0]}${BRANCH_KO[value[1]] ?? value[1]}`;
@@ -148,7 +157,7 @@ function buildPillar(eightChar: EightChar, key: PillarKey): VipCalculatedPillar 
     branchTenGods: translateList(source.shiShenZhi()),
     hiddenStems: source.hideGan().map((value) => STEM_KO[value] ?? value),
     growthStage: GROWTH_STAGE_KO[source.diShi()] ?? source.diShi(),
-    naYin: source.naYin(),
+    naYin: toTraditional(source.naYin()),
   };
 }
 

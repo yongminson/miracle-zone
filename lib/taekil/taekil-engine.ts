@@ -1,4 +1,4 @@
-import { Solar } from "lunar-javascript";
+import { lunarOf } from "@/lib/calendar/son-day";
 import { calculateDayLuck, kstToday } from "@/lib/calendar/day-luck";
 import type { DayLuck } from "@/lib/calendar/day-luck-types";
 import {
@@ -25,8 +25,8 @@ import {
 
 /** 음력 날짜 끝자리가 9·0 이면 손(귀신)이 하늘로 올라가 없는 날 */
 function lunarDayOf(ymd: string): number {
-  const [y, m, d] = ymd.split("-").map(Number);
-  return Solar.fromYmdHms(y, m, d, 12, 0, 0).getLunar().getDay();
+  // 한국 음력(손없는날 달력과 같은 계산) — 중국 음력은 초하루가 하루 다른 달이 있다(12/8 고침)
+  return lunarOf(ymd).day;
 }
 function isNoSonDay(ymd: string): boolean {
   const d = lunarDayOf(ymd);

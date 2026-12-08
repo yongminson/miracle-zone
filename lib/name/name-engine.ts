@@ -135,6 +135,8 @@ export type NameInput = {
   birthDate?: string;
   birthTime?: string;
   gender?: string;
+  /** (12/8 추가) 음력 생일 — 안 보내면 양력(토스·예전 앱 그대로) */
+  calendarType?: string;
 };
 
 type CharInfo = { hangul: string | null; hanja: string | null; strokes: number | null; element: Element | null; byRadical: boolean };
@@ -260,7 +262,8 @@ export function analyzeName(input: NameInput): NameAnalysis {
     try {
       const profile = buildFortuneProfile({
         birthDate: input.birthDate,
-        calendarType: "solar",
+        calendarType:
+          input.calendarType === "lunar" || input.calendarType === "lunar-leap" ? input.calendarType : "solar",
         birthTime: (input.birthTime || "unknown") as FortuneBirthTime,
         gender: input.gender === "female" || input.gender === "여성" ? "female" : "male",
       });

@@ -45,12 +45,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, hanja, hanjaSelections, birthDate, birthTime, gender } = body;
+    const { name, hanja, hanjaSelections, birthDate, birthTime, gender, calendarType } = body;
     if (!name) return NextResponse.json({ error: "이름 필수" }, { status: 400 });
 
-    const analysis = analyzeName({ name, hanja, hanjaSelections, birthDate, birthTime, gender });
+    const analysis = analyzeName({ name, hanja, hanjaSelections, birthDate, birthTime, gender, calendarType });
 
-    const userPrompt = `성별: ${gender}, 생일: ${birthDate || "모름"}, 시간: ${birthTime}.
+    const userPrompt = `성별: ${gender}, 생일: ${birthDate || "모름"}${calendarType === "lunar" || calendarType === "lunar-leap" ? "(음력)" : ""}, 시간: ${birthTime}.
 
 [계산 근거 — 이 내용과 어긋나는 말을 하지 마세요]
 ${describeNameFacts(analysis)}

@@ -104,7 +104,14 @@ export function rankGroup(members: GroupMemberRow[]): GroupRanking {
     const love = [...pairs].sort((x, y) => y.love - x.love)[0];
     awards.push({ key: "love", emoji: "💘", title: "연애 궁합 1위", pair: love, reason: `연애 점수 ${love.love}점` });
     const money = [...pairs].sort((x, y) => y.money - x.money)[0];
-    awards.push({ key: "money", emoji: "💰", title: "돈 궁합 1위", pair: money, reason: `돈 점수 ${money.money}점 — 같이 일하거나 돈 관리하기 좋은 짝` });
+    // 12/8: 둘뿐인 방에서 60점인데도 "돈 관리하기 좋은 짝"이라 나와 1:1 궁합(돈 점수 낮음)과 말이 어긋났다 — 점수에 맞춰 말한다
+    const moneyLine =
+      money.money >= 75
+        ? "같이 일하거나 돈 관리하기 좋은 짝"
+        : money.money >= 65
+          ? "이 방에서 돈 얘기가 가장 잘 통하는 짝"
+          : "이 방에선 가장 높지만, 돈 문제는 미리 정해 두는 게 좋은 사이";
+    awards.push({ key: "money", emoji: "💰", title: "돈 궁합 1위", pair: money, reason: `돈 점수 ${money.money}점 — ${moneyLine}` });
     if (pairs.length >= 3) {
       const spark = pairs[pairs.length - 1];
       awards.push({ key: "spark", emoji: "🔥", title: "티격태격 짝", pair: spark, reason: `${spark.score}점 · ${spark.line}` });

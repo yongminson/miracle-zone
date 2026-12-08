@@ -24,6 +24,7 @@ import { buildFortuneProfile, type FortuneBirthTime } from "../app/api/fortune/f
 import { extractVipSajuData } from "../lib/saju/vip-saju-data";
 import { calculateNewYear } from "../lib/newyear/newyear-engine";
 import { calculateDayLuck } from "../lib/calendar/day-luck";
+import { lunarOf } from "../lib/calendar/son-day";
 
 // lunar-javascript 의 음력 객체는 타입 선언이 없어 직접 불러온다(검사 전용)
 const lunarLib = createRequire(import.meta.url)("lunar-javascript") as {
@@ -323,6 +324,21 @@ for (const key of seenDiff) {
 for (const key of KNOWN_KR_CN_DIFF) {
   const [yy] = key.split("-").map(Number);
   if (yy >= lunarFrom && yy <= lunarTo) check("한국·중국 음력 차이 목록", key, seenDiff.has(key) ? "여전히 다름" : "차이 사라짐", "여전히 다름");
+}
+
+// ───────────── 손없는날·택일 음력 날짜 = 한국 음력 ─────────────
+// (12/8) 중국 음력을 쓰던 때 2026-10~11월, 2027-02~03월 손없는날이 하루씩 밀렸다.
+// 2024~2030년 매일, 명운 손없는날 계산(lunarOf)의 음력 날짜가 한국 음력과 같은지 본다.
+{
+  const kc = new KoreanLunarCalendar();
+  for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2031, 0, 1); t += 864e5) {
+    const dt = new Date(t);
+    const [yy, mm, dd] = [dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()];
+    kc.setSolarDate(yy, mm, dd);
+    const k = kc.getLunarCalendar();
+    const got = lunarOf(ymd(yy, mm, dd));
+    check("손없는날 음력", ymd(yy, mm, dd), `${got.leap ? "윤" : ""}${got.month}.${got.day}`, `${k.intercalation ? "윤" : ""}${k.month}.${k.day}`);
+  }
 }
 
 // ───────────── 결과 ─────────────

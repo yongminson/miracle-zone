@@ -1694,7 +1694,7 @@ const ALTAR_FOOTER_REFUND =
         const at = row.created_at ? new Date(row.created_at).getTime() : 0;
         if (row.duration === "10d" || row.duration === "24h") {
           const period: PremiumPeriod = row.duration === "10d" ? "10d" : "24h";
-          const periodLabel = period === "24h" ? "24시간" : "특별기원";
+          const periodLabel = period === "24h" ? "24시간" : "10일"; // "특별기원 기원"으로 겹쳐 보이던 것(12/8)
         
           let nameText = "익명";
           if (row.display_mode === "real" && row.display_name?.trim()) {
@@ -1917,7 +1917,7 @@ const ALTAR_FOOTER_REFUND =
   }, [wishText]);
   
   const getPremiumBadge = (): string => {
-    const periodLabel = premiumPeriod === "24h" ? "24시간" : "특별기원";
+    const periodLabel = premiumPeriod === "24h" ? "24시간" : "10일";
     if (premiumNameDisplay === "anonymous") {
       return `[✨ 익명 님의 ${periodLabel} 기원]`;
     }
@@ -2769,6 +2769,14 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
   const [nameGender, setNameGender] = useState<"male" | "female">("male");
   const [nameBirthDate, setNameBirthDate] = useState("");
   const [nameBirthTime, setNameBirthTime] = useState("unknown");
+  // (12/8) 음력 생일 — 예전엔 양력으로만 계산해 음력 생일 손님은 필요한 오행이 틀렸다. 결제 대기 정보와 따로 기기에 남긴다
+  const [nameCalendar, setNameCalendar] = useState("solar");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("mu_name_calendar");
+      if (v === "lunar" || v === "lunar-leap") setNameCalendar(v);
+    } catch {}
+  }, []);
   const [nameInput, setNameInput] = useState("");
   const [nameHanja, setNameHanja] = useState("");
   const [showHanjaModal, setShowHanjaModal] = useState(false);
@@ -3275,7 +3283,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
   const getNameCacheKey = () => {
     // v6: 2026-11-03 획수·4격을 계산으로 바꿈. 예전 키엔 한자가 없어 한자를 바꿔도 같은 날 예전 결과가 나왔다
     const today = getKstDateKey();
-    return `${NAME_CACHE_PREFIX}v7-${today}-${nameInput}-${nameHanja}-${hanjaSelections.join("|")}-${nameBirthDate}-${nameBirthTime}-${nameGender}`;
+    return `${NAME_CACHE_PREFIX}v7-${today}-${nameInput}-${nameHanja}-${hanjaSelections.join("|")}-${nameBirthDate}-${nameCalendar}-${nameBirthTime}-${nameGender}`;
   };
 
   const handleNameAnalyze = async (e: React.FormEvent) => {
@@ -3333,6 +3341,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
           birthDate: nameBirthDate,
           birthTime: nameBirthTime,
           gender: nameGender,
+          calendarType: nameCalendar,
         }),
       });
       const data = await res.json();
@@ -3962,6 +3971,20 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
                     }}
                     className="w-full rounded-xl border border-white/20 bg-slate-800/80 shadow-inner px-4 py-3 text-white placeholder-white/30 focus:border-yellow-500/50 focus:outline-none focus:ring-2 focus:ring-yellow-500/30"
                   />
+                  <select
+                    value={nameCalendar}
+                    onChange={(e) => {
+                      setIsNamePremiumUnlocked(false);
+                      setNameCalendar(e.target.value);
+                      try { localStorage.setItem("mu_name_calendar", e.target.value); } catch {}
+                    }}
+                    aria-label="음력·양력"
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-transparent px-4 py-3 text-white focus:border-yellow-500/50 focus:outline-none focus:ring-2 focus:ring-yellow-500/30"
+                  >
+                    <option value="solar" className="bg-slate-800 text-white">양력</option>
+                    <option value="lunar" className="bg-slate-800 text-white">음력 평달</option>
+                    <option value="lunar-leap" className="bg-slate-800 text-white">음력 윤달</option>
+                  </select>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm text-yellow-400/80">태어난 시간</label>
@@ -5740,7 +5763,7 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                   {/* 🚀 음/양력 및 생년월일 */}
                   <div className="flex gap-3">
                     <select value={myInfo.calendar} onChange={e=>setMyInfo({...myInfo, calendar: e.target.value})} className="w-24 rounded-xl bg-black/40 border border-white/10 px-2 py-3 text-white focus:border-rose-400 focus:outline-none text-sm">
-                      <option value="solar">양력</option><option value="lunar">음력</option>
+                      <option value="solar">양력</option><option value="lunar">음력</option><option value="lunar-leap">음력 윤달</option>
                     </select>
                     <input type="tel" maxLength={10} placeholder="생년월일 (예: 19900101)" value={myInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setMyInfo({...myInfo, birthDate: val}))} className="flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-rose-400 focus:outline-none" />
                   </div>
@@ -5779,7 +5802,7 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                   {/* 🚀 음/양력 및 생년월일 */}
                   <div className="flex gap-3">
                     <select value={partnerInfo.calendar} onChange={e=>setPartnerInfo({...partnerInfo, calendar: e.target.value})} className="w-24 rounded-xl bg-black/40 border border-white/10 px-2 py-3 text-white focus:border-orange-400 focus:outline-none text-sm">
-                      <option value="solar">양력</option><option value="lunar">음력</option>
+                      <option value="solar">양력</option><option value="lunar">음력</option><option value="lunar-leap">음력 윤달</option>
                     </select>
                     <input type="tel" maxLength={10} placeholder="생년월일 (예: 19920505)" value={partnerInfo.birthDate} onChange={e=>handleDateInput(e.target.value, (val:string)=>setPartnerInfo({...partnerInfo, birthDate: val}))} className="flex-1 rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-white focus:border-orange-400 focus:outline-none" />
                   </div>
@@ -6945,10 +6968,10 @@ function ZodiacTab({ isVisible }: { isVisible: boolean }) {
                   <p className="text-[11px] text-white/45 mb-2">{getZodiacYears(selectedZodiac.baseYear)}</p>
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/60">
-                      🎨 {selectedZodiac.lucky}
+                      띠 고유 색 {selectedZodiac.lucky}
                     </span>
                     <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/60">
-                      🧭 {selectedZodiac.direction}
+                      띠 고유 방향 {selectedZodiac.direction}
                     </span>
                   </div>
                 </div>

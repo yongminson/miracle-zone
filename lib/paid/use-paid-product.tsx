@@ -346,7 +346,7 @@ export function usePaidProduct<TInput, TPaid extends { input: TInput; reopened: 
 }
 
 /** 풀이를 쓰는 동안 — 멈춘 게 아니라 진행 중이라는 걸 보여준다 */
-export function PaidWaiting({ steps, seconds = 15 }: { steps: string[]; seconds?: number }) {
+export function PaidWaiting({ steps, seconds = 15, free = false }: { steps: string[]; seconds?: number; /** 무료 분석 대기 — 결제 안내 문장을 빼다 */ free?: boolean }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -365,7 +365,9 @@ export function PaidWaiting({ steps, seconds = 15 }: { steps: string[]; seconds?
         <div className="h-full rounded-full bg-gradient-to-r from-pink-500 to-violet-400 transition-all duration-500" style={{ width: `${percent}%` }} />
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-white/45">
-        보통 {seconds}초쯤 걸려요. 화면을 닫아도 결제는 안전하고, 다시 열면 추가 결제 없이 이어서 받을 수 있어요.
+        {free
+          ? `보통 ${seconds}초쯤 걸려요. 이 화면을 그대로 두고 기다려 주세요.`
+          : `보통 ${seconds}초쯤 걸려요. 화면을 닫아도 결제는 안전하고, 다시 열면 추가 결제 없이 이어서 받을 수 있어요.`}
       </p>
     </div>
   );

@@ -1,3 +1,4 @@
+import KoreanLunarCalendar from "korean-lunar-calendar";
 import { Solar } from "lunar-javascript";
 
 // 손 없는 날·손 방향 (2026-11-04) — 손없는날 달력 페이지(/sonday)가 쓴다. 택일(lib/taekil/taekil-engine.ts)과 같은 규칙:
@@ -17,8 +18,18 @@ export type SonDay = {
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+/**
+ * 양력 → 한국 음력. 한국 음력(korean-lunar-calendar, 천문연구원 기준)을 먼저 쓴다.
+ * (12/8) 예전엔 중국 음력(lunar-javascript)을 써서 2026년 10~11월, 2027년 2~3월처럼
+ * 한국·중국 초하루가 다른 달마다 손없는날이 하루씩 밀렸다. 지원 범위 밖(2050년 뒤)만 중국 음력으로 대신한다.
+ */
 export function lunarOf(ymd: string): { month: number; leap: boolean; day: number } {
   const [y, m, d] = ymd.split("-").map(Number);
+  const cal = new KoreanLunarCalendar();
+  if (cal.setSolarDate(y, m, d)) {
+    const l = cal.getLunarCalendar();
+    return { month: l.month, leap: !!l.intercalation, day: l.day };
+  }
   const lunar = Solar.fromYmdHms(y, m, d, 12, 0, 0).getLunar();
   const month = lunar.getMonth();
   return { month: Math.abs(month), leap: month < 0, day: lunar.getDay() };

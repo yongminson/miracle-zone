@@ -180,6 +180,11 @@ export function NewYearClient() {
               setNotice(null);
               paid.clearDetail();
             }}
+            onDetailBuy={
+              paid.detail
+                ? undefined
+                : () => paid.startPurchase({ name: name.trim(), birthDate, calendarType: calendar, gender })
+            }
             detailSlot={
               paid.detail ? (
                 <>
@@ -382,6 +387,7 @@ function ResultView({
   detailSlot,
   birthDate,
   calendarType,
+  onDetailBuy,
 }: {
   name: string;
   result: NewYearResult;
@@ -391,6 +397,8 @@ function ResultView({
   onReset: () => void;
   notice: string | null;
   detailSlot: React.ReactNode;
+  /** 아래쪽 버튼 — 아직 안 샀으면 결제창을 바로 연다(12/8: 위로 스크롤만 해서 두 번 누르게 하던 것 고침). 이미 보는 중이면 없음 */
+  onDetailBuy?: () => void;
 }) {
   return (
     <div className="mt-8 space-y-4">
@@ -519,13 +527,28 @@ function ResultView({
       </section>
 
       {/* 12개월을 끝까지 읽은 사람을 위로 올려 둔 상세 풀이로 돌려보낸다 */}
-      <a
-        href="#newyear-detail"
-        onClick={() => void logEvent("newyear_detail_jump", {})}
-        className="block rounded-2xl border border-amber-400/30 bg-amber-950/20 py-3 text-center text-sm font-bold text-amber-100"
-      >
-        돈·연애·일이 풀리는 달 상세 풀이 보기 ↑
-      </a>
+      {onDetailBuy ? (
+        <button
+          type="button"
+          onClick={() => {
+            void logEvent("newyear_detail_jump", { direct: true });
+            // 결제창은 화면 위에 뜬다. 뒤에서 상세 풀이 자리로 옮겨 두어 결제 뒤·오류 문구가 바로 보이게 한다
+            document.getElementById("newyear-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            onDetailBuy();
+          }}
+          className="block w-full rounded-2xl border border-amber-400/30 bg-amber-950/20 py-3 text-center text-sm font-bold text-amber-100"
+        >
+          돈·연애·일이 풀리는 달 상세 풀이 보기
+        </button>
+      ) : (
+        <a
+          href="#newyear-detail"
+          onClick={() => void logEvent("newyear_detail_jump", {})}
+          className="block rounded-2xl border border-amber-400/30 bg-amber-950/20 py-3 text-center text-sm font-bold text-amber-100"
+        >
+          상세 풀이 다시 보기 ↑
+        </a>
+      )}
 
       {/* 웹: 카톡 공유(11월 공유 0건 → 가장 익숙한 노란 버튼). 앱·토스에서는 컴포넌트가 스스로 숨는다 */}
       <KakaoShareButton

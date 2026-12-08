@@ -115,12 +115,12 @@ export function MonthlyClient() {
               {/* 신년운세(한 해 흐름)와 달리 이 화면의 주인공은 날짜다 — 좋은 날·조심할 날 개수를 크게 */}
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/30 py-3">
-                  <p className="text-[11px] text-emerald-200/70">{result.month}월 좋은 날</p>
-                  <p className="text-3xl font-black text-emerald-200">{result.goodCount}일</p>
+                  <p className="text-[11px] text-emerald-200/70">{result.month}월 중 좋은 날</p>
+                  <p className="text-3xl font-black text-emerald-200"><span className="text-base font-bold">총 </span>{result.goodCount}일</p>
                 </div>
                 <div className="rounded-2xl border border-amber-400/30 bg-amber-950/30 py-3">
-                  <p className="text-[11px] text-amber-200/70">{result.month}월 조심할 날</p>
-                  <p className="text-3xl font-black text-amber-200">{result.cautionCount}일</p>
+                  <p className="text-[11px] text-amber-200/70">{result.month}월 중 조심할 날</p>
+                  <p className="text-3xl font-black text-amber-200"><span className="text-base font-bold">총 </span>{result.cautionCount}일</p>
                 </div>
               </div>
               <p className="mt-2 text-[11px] text-white/45">

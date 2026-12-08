@@ -818,6 +818,7 @@ export function KakaoMindClient() {
               <PaidWaiting
                 steps={["캡처 속 대화를 한 줄씩 받아 적고 있어요", "답장 간격과 말투를 세고 있어요", "속마음을 해석하고 있어요"]}
                 seconds={20}
+                free
               />
             ) : (
               <button
