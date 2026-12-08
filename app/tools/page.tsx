@@ -3706,7 +3706,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
 
                     <div className="rounded-2xl border border-yellow-500/30 bg-[#16120d]/90 p-5 shadow-lg">
                       <h4 className="mb-3 text-center text-base font-bold text-yellow-300 border-b border-yellow-500/20 pb-2">
-                        ✦ 심층 작명 분석 리포트
+                        ✦ 심층 관상 분석 리포트
                       </h4>
                       <div className="space-y-4">
                         {[
