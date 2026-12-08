@@ -7,6 +7,7 @@ import { FREE_MODEL, aiOptions } from "@/lib/ai/models";
 import type { VipCalendarType, VipGender } from "@/lib/saju/vip-types";
 import { extractVipSajuData } from "@/lib/saju/vip-saju-data";
 import { appendVipSymbolicAmulet } from "@/lib/saju/vip-symbolic-amulet";
+import { stripHedgesMarkdown } from "@/lib/ai/hedge-filter";
 import {
   resolveVipReportPublicUrlFromRequest,
   upsertVipOrderRow,
@@ -155,30 +156,46 @@ async function generateVipMarkdownReport(
   };
 
   const mbtiInstruction = opts.mbti
-    ? `사용자가 참고 정보로 입력한 MBTI는 ${opts.mbti}입니다. 진단처럼 단정하지 말고 자기이해 질문을 만드는 보조 정보로만 사용하세요.`
+    ? `사용자가 입력한 MBTI는 ${opts.mbti}입니다. 사주에서 읽히는 성향과 겹치는 점·다른 점을 짚어 성향 설명을 더 구체적으로 만드는 데 쓰세요.`
     : `사용자가 MBTI를 입력하지 않았으므로 MBTI나 서양 심리학을 언급하지 마세요.`;
 
-  const prompt = `당신은 전통 달력 정보와 사용자 입력을 바탕으로 자기이해를 돕는 프리미엄 콘텐츠 작성자입니다.
+  // 2026-12-08: AI 에게는 계산이 끝난 값만 보낸다. 예전엔 TODO 메모·hour:null 이 든 옛 달력 요약까지 보내서
+  // "기존 요약에는 시주가 비어 있습니다", "세부 판단을 거친 결론이 아닙니다" 같은 말이 결제 리포트에 그대로 나왔다.
+  const aiSajuData = {
+    profile: sajuData.profile,
+    solarDate: sajuData.mingpaCore.solarDate,
+    lunarDate: sajuData.mingpaCore.lunarDate,
+    calculated: {
+      birthTimePrecision: sajuData.calculated.calculationMethod.birthTimePrecision,
+      pillars: sajuData.calculated.pillars,
+      dayMaster: sajuData.calculated.dayMaster,
+      visibleElementCount: sajuData.calculated.visibleElementCount,
+      daeun: sajuData.calculated.daeun,
+    },
+  };
+
+  const prompt = `당신은 30년 경력의 명리학자이자, 고객 한 사람만을 위해 감정서를 쓰는 프리미엄 사주 상담가입니다.
 아래 JSON에 실제로 존재하는 계산값만 사용하여 '명운 사주 인사이트 리포트'를 한국어 마크다운으로 작성하세요.
 
 [내담자]
 - 이름: ${opts.clientName}
 - 기준 연도: ${opts.currentYear}년
 - ${mbtiInstruction}
-- 계산 데이터: ${JSON.stringify(sajuData, null, 2)}
+- 계산 데이터: ${JSON.stringify(aiSajuData, null, 2)}
 
 [정확성과 안전 원칙]
 1. calculated 객체의 값만 계산 결과로 사용합니다. null, TODO, 데이터에 없는 사건·날짜·용신은 만들지 않습니다.
 2. 출생 시각이 없으면 시주를 쓰지 않습니다. 출생지를 받지 않아 진태양시 보정을 하지 않은 점, 절기 경계와 23시 전후에는 방식에 따라 차이가 날 수 있는 점을 제1장에 한 번 밝힙니다.
 3. 용신은 자동 확정하지 않습니다. 오행 개수는 보이는 글자 분포 설명에만 쓰며 용신·행운색·처방으로 연결하지 않습니다.
-4. 대운·연운은 사건 예언이 아니라 관심 주제, 활용 가능성, 과해질 때의 위험, 준비 행동으로 해석합니다.
+4. 대운·연운은 그 시기에 강해지는 기운이 일·돈·관계에서 어떻게 나타나는지 분명하게 풀이하고, 잘 쓰는 법과 조심할 점을 함께 씁니다. 데이터에 없는 특정 날짜의 사건은 지어내지 않습니다.
 5. 재물은 횡재·수익률을, 연애는 결혼·이별·재회 시기를, 직장은 합격·승진·퇴사 시기를 예언하지 않습니다. 주식·코인·부동산 같은 투자, 대출, 특정 금융상품을 권하거나 말리는 조언을 하지 않고, 수입을 만드는 행동과 지출·저축 습관으로만 씁니다.
 6. 건강 장에서는 체질, 장기, 질환, 수명, 치료, 회복력을 사주로 판단하지 않습니다. 오직 수면·운동·검진·휴식·스트레스 점검 같은 일반적인 자기관리만 다룹니다.
-7. 핵심 해석마다 실제 데이터 근거를 짧게 붙입니다. 단일 요소 하나로 성격이나 능력을 확정하지 말고 '점검해볼 수 있습니다'처럼 씁니다.
+7. 핵심 해석마다 실제 데이터 근거('일간 무토', '현재 무진 대운의 비견'처럼)를 짧게 붙이고, 명리학 전통 해석에 따라 "~한 사람입니다", "~하는 편이에요"처럼 분명하게 말합니다. 장점과 주의점을 함께 말합니다.
 8. 같은 조언을 반복하지 말고 장마다 구체적인 상황, 판단 기준, 질문, 행동을 제시합니다. 막연한 격려와 공포·불안 자극은 금지합니다.
 9. 부적은 서버가 참고용 부록으로 별도 추가하므로 본문에서 이미지·효능을 만들지 않습니다.
 10. 숫자 범위에는 물결표를 쓰지 말고 '2023–2032년'처럼 en dash를 사용합니다. 표 안에 HTML이나 <br> 태그를 넣지 말고 한 셀은 짧은 문장과 세미콜론으로 구분합니다.
 11. calculated, dayMaster, visibleElementCount, annualFlow 같은 JSON 필드명이나 구현 경로를 본문에 노출하지 않습니다. 근거는 '일간 경금', '현재 무인 대운의 편인'처럼 사람이 이해할 수 있는 한국어로만 씁니다.
+12. 말투는 "~입니다/~해요" 체입니다. 다음 같은 유보·면책 표현은 본문에 절대 쓰지 않습니다: "점검해볼 수 있습니다", "~인지 살펴보세요", "단정이 아니라", "확정하기보다", "참고 자료로", "자기 관찰의 출발점", "알 수 없습니다", "판단하기 어렵습니다". 계산 기준(진태양시·절기 경계) 안내는 제1장에 한 번만 짧게 쓰고, 이용 안내 문구는 서버가 맨 끝에 붙이므로 본문에는 쓰지 않습니다.
 
 [분량과 형식]
 - 공백 제외 10,000–15,000자 안에서 14장 전체를 반드시 완결합니다. 18,000자를 넘기지 않습니다.
@@ -219,8 +236,7 @@ async function generateVipMarkdownReport(
 # 제 13장 7일·30일·90일·1년 실행 계획
 # 제 14장 핵심 요약과 이용 안내
 
-마지막 두 문장은 생성형 AI 참고용 콘텐츠이며 미래를 보장하지 않는다는 안내와, 의료·재무·법률 등 중요한 결정은 관련 전문가와 확인해야 한다는 안내로 끝냅니다.
-그 뒤 마지막 줄에 정확히 '<!-- REPORT_COMPLETE -->'를 출력합니다.
+마지막 줄에 정확히 '<!-- REPORT_COMPLETE -->'를 출력합니다.
 `;
 
 const requiredChapterNumbers = [1, 4, 5, 6, 7, 8, 10, 13, 14];
@@ -232,7 +248,7 @@ const meetsPremiumContract = (value: string) => {
   );
   return (
     normalized.length >= 7500 &&
-    normalized.length <= 22000 &&
+    normalized.length <= 24000 &&
     hasChapters &&
     requiredTopicWords.every((topic) => normalized.includes(topic.replace(/\s/g, ""))) &&
     normalized.includes("강점")
@@ -380,39 +396,70 @@ async function generateSection(spec: SectionSpec): Promise<string> {
   throw new Error(`VIP_REPORT_SECTION_${spec.id}_QUALITY_GATE_FAILED`);
 }
 
-const generatedSections = await Promise.all(sectionSpecs.map(generateSection));
+// gpt-6 가 금지해도 섞어 쓰는 회피 문장은 줄 단위로 걸러 낸다(2026-12-08)
+const generatedSections = (await Promise.all(sectionSpecs.map(generateSection))).map(stripHedgesMarkdown);
 const currentDaeun = sajuData.calculated.daeun.current;
 const currentDaeunLabel = currentDaeun
   ? `${currentDaeun.ganjiKorean} 대운(${currentDaeun.startYear}–${currentDaeun.endYear}년)`
   : "현재 대운 정보 없음";
+// 2026-12-08: 예전 10장은 "이 장은 사주로 판단하지 않습니다"로 시작하는 일반 건강 체크리스트라 사주 내용이 하나도 없었다.
+// 질환·장기·체질 판단은 여전히 하지 않고, 일간 오행으로 본 생활 리듬·스트레스 패턴만 계산된 값으로 쓴다(AI 아님).
+const RHYTHM_BY_ELEMENT: Record<string, { nature: string; push: string; stress: string; recover: string[] }> = {
+  목: {
+    nature: "위로 뻗어 나가는 나무의 기운이라, 새 일을 벌이고 키워 가는 힘이 강해요",
+    push: "하고 싶은 일이 많아 쉬는 시간까지 계획으로 채우기 쉬워요",
+    stress: "계획이 막히거나 속도가 느려질 때 답답함과 짜증이 먼저 올라와요",
+    recover: ["아침 햇빛을 받으며 15분 걷기", "몸을 길게 펴는 스트레칭으로 하루 시작하기", "할 일 목록을 '오늘 꼭 할 3가지'로 줄이기"],
+  },
+  화: {
+    nature: "타오르는 불의 기운이라, 한번 몰입하면 누구보다 뜨겁게 밀어붙여요",
+    push: "밤늦게까지 달리다가 한 번에 기운이 꺼지는 패턴이 생기기 쉬워요",
+    stress: "인정받지 못하거나 분위기가 식으면 마음이 크게 흔들려요",
+    recover: ["잠드는 시간을 먼저 고정하기", "저녁 9시 이후엔 자극적인 화면·대화 줄이기", "몰입한 날 다음엔 일부러 느린 일정 넣기"],
+  },
+  토: {
+    nature: "넓은 땅의 기운이라, 묵묵히 버티고 끝까지 책임지는 힘이 강해요",
+    push: "괜찮은 척 몰아서 일하고 몰아서 쉬는 리듬이 되기 쉬워요",
+    stress: "걱정과 부담을 말하지 않고 안에 쌓아 두는 편이에요",
+    recover: ["식사 시간을 일정하게 지키기", "하루 20분 가볍게 걷기", "쌓인 걱정을 한 사람에게 말로 꺼내 놓기"],
+  },
+  금: {
+    nature: "단단한 쇠의 기운이라, 기준이 분명하고 일을 깔끔하게 끝맺는 힘이 강해요",
+    push: "완벽하게 끝내려다 긴장을 풀지 못하고 하루를 마치기 쉬워요",
+    stress: "기준이 무너지거나 일이 어수선해지면 예민해져요",
+    recover: ["일을 끝내는 시간을 정해 두고 지키기", "깊은 호흡 5분으로 긴장 내려놓기", "주변 공간을 정리하며 머리 비우기"],
+  },
+  수: {
+    nature: "깊은 물의 기운이라, 생각이 깊고 흐름을 읽는 힘이 뛰어나요",
+    push: "생각이 밤까지 이어져 잠드는 시간이 자꾸 늦어지기 쉬워요",
+    stress: "불확실한 일이 많아지면 혼자 생각에 잠겨 기운이 가라앉아요",
+    recover: ["잠들기 전 떠오르는 생각을 종이에 적어 내려놓기", "하루 한 번 밖에 나가 몸을 움직이기", "고민은 혼자 오래 붙잡지 말고 기한을 정해 결론 내기"],
+  },
+};
+const dayElement = sajuData.calculated.dayMaster.element;
+const dayStemLabel = `${sajuData.calculated.dayMaster.stemKorean}${dayElement}`;
+const rhythm = RHYTHM_BY_ELEMENT[dayElement] ?? RHYTHM_BY_ELEMENT["토"];
 const safeHealthChapter = `# 제 10장 건강운: 생활 리듬과 스트레스 관리
 
-이 장은 사주로 체질·장기·질환·수명·치료 효과를 판단하지 않습니다. ${currentDaeunLabel}은 리포트의 시기 구분을 위한 참고 정보일 뿐, 건강 상태나 질병을 예측하는 근거로 사용하지 않습니다.
+### 10.1 타고난 생활 리듬
 
-### 10.1 생활 리듬 현실 점검
+일간 ${dayStemLabel}은 ${rhythm.nature}. 그래서 ${rhythm.push}. ${currentDaeunLabel} 동안에는 맡은 일이 늘어나는 만큼 이 리듬이 더 또렷하게 드러나요.
 
-- 최근 2주 동안 취침과 기상 시간이 크게 흔들린 날은 며칠이었는지 기록해 보세요.
-- 피로가 누적될 때 일을 더 밀어붙이는지, 휴식을 먼저 확보하는지 자신의 실제 패턴을 확인하세요.
-- 일과 중 오래 앉아 있거나 같은 자세를 유지하는 시간을 줄일 방법을 정하세요.
+### 10.2 스트레스가 쌓이는 방식
 
-### 10.2 스트레스 신호와 회복 행동
+${rhythm.stress}. 이 신호가 2주 이상 이어지면 일을 더 밀어붙이기보다 쉬는 시간부터 먼저 잡는 것이 ${dayStemLabel} 일간에게 맞는 회복법이에요.
 
-사주 해석과 무관하게 수면 변화, 집중력 저하, 과민함, 식사 리듬 변화가 오래 이어진다면 이를 의지 문제로 넘기지 말고 생활 부담을 점검할 필요가 있습니다.
+### 10.3 나에게 맞는 회복 습관
 
-- 7일: 매일 같은 시간대에 10분 걷기와 취침 전 화면 사용 줄이기를 시도합니다.
-- 30일: 수면 시간, 활동량, 스트레스 정도를 간단히 기록해 반복되는 조건을 찾습니다.
-- 지속되는 불편이나 걱정이 있다면 자가 판단보다 의료 전문가와 상담합니다.
+${rhythm.recover.map((item) => `- ${item}`).join("\n")}
 
-### 10.3 수면·운동·검진 체크리스트
+| 기간 | 할 일 |
+| --- | --- |
+| 7일 | ${rhythm.recover[0]} |
+| 30일 | 수면 시간과 피로한 날을 기록해 반복되는 조건 찾기 |
+| 1년 | 나이에 맞는 정기 검진 일정을 달력에 넣고 지키기 |
 
-| 점검 영역 | 현실 점검 질문 | 바로 할 행동 |
-| --- | --- | --- |
-| 수면 | 최근 2주 평균 수면 시간과 기상 후 피로감은 어떠했는가? | 일정한 기상 시간을 먼저 정하고 2주 기록하기 |
-| 활동 | 일주일에 몸을 움직인 날과 오래 앉아 있던 시간은 어느 정도인가? | 무리하지 않는 걷기·스트레칭 일정을 달력에 넣기 |
-| 스트레스 | 피로·과민·집중 저하가 특정 일정이나 관계 뒤에 반복되는가? | 반복 조건 하나를 줄이고 회복 시간을 먼저 예약하기 |
-| 검진 | 연령·가족력·생활 습관에 맞는 검진을 의료진과 확인했는가? | 국가검진과 필요한 상담 일정을 확인하기 |
-
-**이 장의 한 문장 결론:** 건강은 사주로 단정할 영역이 아니며, 관찰 가능한 생활 기록과 필요한 검진·전문가 상담을 기준으로 관리해야 합니다.`;
+**이 장의 한 문장 결론:** ${dayStemLabel} 일간은 ${rhythm.recover[0]}처럼 작은 리듬을 지킬 때 가장 오래 힘을 낼 수 있어요.`;
 // 예전 3묶음 자리(1–5장 | 6–9장 | 10장 | 11–14장) 사이에만 구분선을 둔다
 const [a1, a2, b1, b2, c1, c2] = generatedSections;
 const sections = [`${a1}\n\n${a2}`, `${b1}\n\n${b2}`, safeHealthChapter, `${c1}\n\n${c2}`];

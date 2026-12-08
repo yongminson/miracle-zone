@@ -1341,7 +1341,7 @@ export default function VipLandingPage() {
           {[
             { number: "PDF", label: "다운로드 제공" },
             { number: "1회", label: "결제당 리포트 발급" },
-            { number: "참고용", label: "자기이해 콘텐츠" },
+            { number: "14장", label: "나만의 맞춤 풀이" },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-center">
               <p className="text-lg font-bold text-amber-300">{item.number}</p>
@@ -1377,7 +1377,7 @@ export default function VipLandingPage() {
               </div>
               <h3 className="mt-4 font-serif text-base font-semibold text-amber-100">삶의 핵심 분야 분석</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                재물·직장과 사업·연애·가족 관계·선택 심리·실행 계획을 계산 근거와 현실 점검 질문으로 풀어 드립니다.
+                재물·직장과 사업·연애·가족 관계·선택 심리를 내 사주 근거로 분명하게 풀고, 바로 쓸 실행 계획까지 드립니다.
               </p>
             </article>
           </div>
