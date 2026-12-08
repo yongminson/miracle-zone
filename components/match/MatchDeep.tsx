@@ -45,12 +45,15 @@ export function MatchDeep({
   relationshipType,
   hasFreeResult,
   onShow,
+  onState,
 }: {
   myInfo: Info;
   partnerInfo: Info;
   relationshipType: string;
   hasFreeResult: boolean;
   onShow: () => void;
+  /** 위쪽 미리보기 카드가 '결제함/샀음'을 알 수 있게 알려 준다(12/8) */
+  onState?: (s: { paid: boolean; owned: boolean }) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const deep = usePaidProduct<MatchDeepInput, MatchDeepPaid>(
@@ -72,6 +75,25 @@ export function MatchDeep({
   );
 
   const paid = deep.paid;
+  const input = toInput(myInfo, partnerInfo, relationshipType);
+  const owned = !!deep.owned(input);
+  // 위쪽 미리보기 카드의 버튼이 여기 결제를 바로 부른다(아래 카드까지 내려가 한 번 더 누르지 않게, 12/8)
+  const latest = useRef({ deep, input });
+  useEffect(() => {
+    latest.current = { deep, input };
+  });
+  useEffect(() => {
+    const onBuy = () => {
+      latest.current.deep.startPurchase(latest.current.input);
+      window.setTimeout(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
+    };
+    window.addEventListener("match-deep-buy", onBuy);
+    return () => window.removeEventListener("match-deep-buy", onBuy);
+  }, []);
+  const isPaid = !!paid;
+  useEffect(() => {
+    onState?.({ paid: isPaid, owned });
+  }, [isPaid, owned, onState]);
   // 12/8: 무료 결과를 본 사람 중 몇 명이 판매 카드까지 내려오는지 센다(예전엔 기록이 없었다)
   const sellRef = useRef<HTMLElement>(null);
   const showsSellCard = !paid && hasFreeResult && !deep.generating;
@@ -91,8 +113,6 @@ export function MatchDeep({
   // 옛 앱(1.1.9 전)은 구글 결제가 안 되므로 판매 안내를 숨긴다
   if (!paid && !deep.generating && deep.app.isApp && !deep.app.canBuy) return deep.paymentModal;
 
-  const input = toInput(myInfo, partnerInfo, relationshipType);
-  const owned = !!deep.owned(input);
   const aName = paid?.input.a.name || "나";
   const bName = paid?.input.b.name || "상대";
 

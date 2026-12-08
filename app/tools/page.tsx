@@ -5577,6 +5577,9 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
   
   const [isLoading, setIsLoading] = useState(false);
   const [resultData, setResultData] = useState<any>(null);
+  // 심층 풀이 결제·구매 여부(MatchDeep 이 알려 준다) — 결제했으면 위쪽 흐림 미리보기를 숨긴다(12/8)
+  const [deepState, setDeepState] = useState({ paid: false, owned: false });
+  const onDeepState = useCallback((st: { paid: boolean; owned: boolean }) => setDeepState(st), []);
   
   const handleDateInput = (val: string, setter: any) => {
     let clean = val.replace(/[^0-9]/g, '');
@@ -5936,11 +5939,13 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                       <p className="text-[11px] font-bold text-emerald-400 mb-1">😍 가장 잘 맞는 점</p>
                       <p className="text-sm text-white/90 leading-snug">{resultData.goodPoint}</p>
                     </div>
+                    {!deepState.paid && (
                     <button
                       type="button"
                       onClick={() => {
                         void logEvent("match_deep_teaser_click", {});
-                        document.getElementById("match-deep")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        // 아래 카드로 내려가지 않고 여기서 바로 결제(이미 샀으면 다시 보기)
+                        window.dispatchEvent(new Event("match-deep-buy"));
                       }}
                       className="block w-full rounded-2xl border border-pink-400/30 bg-gradient-to-b from-pink-950/40 to-black/40 p-4 text-left"
                     >
@@ -5959,9 +5964,10 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                         </div>
                       ))}
                       <p className="mt-4 rounded-xl bg-gradient-to-r from-pink-500 via-rose-400 to-violet-400 py-3 text-center text-sm font-black text-white">
-                        궁합 심층 풀이 보기 · 2,200원 ↓
+                        {deepState.owned ? "✓ 구매한 심층 풀이 보기 (추가 결제 없음)" : "궁합 심층 풀이 보기 · 2,200원"}
                       </p>
                     </button>
+                    )}
                   </>
                 )}
               </div>
@@ -5972,7 +5978,7 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
 )}
 
 {/* 궁합 심층 풀이(2,200원) — 무료 결과 아래. 모바일 결제에서 돌아오면 무료 결과 없이도 풀이를 보여 주고 이 탭으로 옮긴다 */}
-<MatchDeep myInfo={myInfo} partnerInfo={partnerInfo} relationshipType={relationshipType} hasFreeResult={!!resultData && !isLoading} onShow={() => onNavigate("match")} />
+<MatchDeep myInfo={myInfo} partnerInfo={partnerInfo} relationshipType={relationshipType} hasFreeResult={!!resultData && !isLoading} onShow={() => onNavigate("match")} onState={onDeepState} />
 {/* 공유·다시 보기는 심층 풀이 아래로(12/8 — 위에 있으면 여기서 끝난 줄 알고 나갔다) */}
 {resultData && !isLoading && (
 <div className="mx-auto mt-6 w-full max-w-md">
