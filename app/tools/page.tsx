@@ -5895,44 +5895,87 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                   </div>
                 )}
 
+                {hiddenInApp("match") ? (
+                  /* 옛 앱은 심층 풀이를 살 수 없으므로 예전처럼 무료로 다 보여 준다 */
+                <>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-emerald-900/20 rounded-xl p-3 border border-emerald-500/20">
-                    <p className="text-[10px] font-bold text-emerald-400 mb-1">😍 가장 잘 맞는 점</p>
-                    <p className="text-xs text-white/90 leading-snug">{resultData.goodPoint}</p>
-                  </div>
-                  <div className="bg-red-900/20 rounded-xl p-3 border border-red-500/20">
-                    <p className="text-[10px] font-bold text-red-400 mb-1">⚠️ 주의해야 할 점</p>
-                    <p className="text-xs text-white/90 leading-snug">{resultData.badPoint}</p>
-                  </div>
-                </div>
-
-                <div className="bg-orange-900/20 rounded-xl p-4 border border-orange-500/20">
-                  <p className="text-[11px] font-bold text-orange-400 mb-1">💡 관계 발전을 위한 조언</p>
-                  <p className="text-sm text-white/90">{resultData.actionGuide}</p>
-                </div>
-
-                {/* 좋은 날 / 조심할 날 */}
-                {(resultData.luckyDay || resultData.carefulDay) && (
-                  <div className="grid grid-cols-2 gap-3">
                     <div className="bg-emerald-900/20 rounded-xl p-3 border border-emerald-500/20">
-                      <p className="text-[10px] font-bold text-emerald-400 mb-1">📅 함께하면 좋은 날</p>
-                      <p className="text-xs text-white/80 leading-snug">{resultData.luckyDay}</p>
+                      <p className="text-[10px] font-bold text-emerald-400 mb-1">😍 가장 잘 맞는 점</p>
+                      <p className="text-xs text-white/90 leading-snug">{resultData.goodPoint}</p>
                     </div>
                     <div className="bg-red-900/20 rounded-xl p-3 border border-red-500/20">
-                      <p className="text-[10px] font-bold text-red-400 mb-1">⚡ 조심할 날</p>
-                      <p className="text-xs text-white/80 leading-snug">{resultData.carefulDay}</p>
+                      <p className="text-[10px] font-bold text-red-400 mb-1">⚠️ 주의해야 할 점</p>
+                      <p className="text-xs text-white/90 leading-snug">{resultData.badPoint}</p>
                     </div>
                   </div>
+  
+                  <div className="bg-orange-900/20 rounded-xl p-4 border border-orange-500/20">
+                    <p className="text-[11px] font-bold text-orange-400 mb-1">💡 관계 발전을 위한 조언</p>
+                    <p className="text-sm text-white/90">{resultData.actionGuide}</p>
+                  </div>
+  
+                  {/* 좋은 날 / 조심할 날 */}
+                  {(resultData.luckyDay || resultData.carefulDay) && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-emerald-900/20 rounded-xl p-3 border border-emerald-500/20">
+                        <p className="text-[10px] font-bold text-emerald-400 mb-1">📅 함께하면 좋은 날</p>
+                        <p className="text-xs text-white/80 leading-snug">{resultData.luckyDay}</p>
+                      </div>
+                      <div className="bg-red-900/20 rounded-xl p-3 border border-red-500/20">
+                        <p className="text-[10px] font-bold text-red-400 mb-1">⚡ 조심할 날</p>
+                        <p className="text-xs text-white/80 leading-snug">{resultData.carefulDay}</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+                ) : (
+                  /* 2026-12-08: 무료가 다 풀어 줘서 심층 풀이를 살 이유가 없었다(결과 110명 중 결제 1명).
+                     무료는 '가장 잘 맞는 점'까지, 주의할 점·조언·날짜는 첫머리만 보여 주고 심층 풀이로 잇는다 */
+                  <>
+                    <div className="bg-emerald-900/20 rounded-xl p-4 border border-emerald-500/20">
+                      <p className="text-[11px] font-bold text-emerald-400 mb-1">😍 가장 잘 맞는 점</p>
+                      <p className="text-sm text-white/90 leading-snug">{resultData.goodPoint}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void logEvent("match_deep_teaser_click", {});
+                        document.getElementById("match-deep")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="block w-full rounded-2xl border border-pink-400/30 bg-gradient-to-b from-pink-950/40 to-black/40 p-4 text-left"
+                    >
+                      <p className="text-[11px] font-bold tracking-wide text-pink-300">🔒 심층 풀이에서 이어져요</p>
+                      {[
+                        { icon: "⚠️", label: "주의해야 할 점", text: resultData.badPoint },
+                        { icon: "💡", label: "관계를 지키는 조언", text: resultData.actionGuide },
+                        { icon: "📅", label: "앞으로 30일, 함께하면 좋은 날", text: resultData.luckyDay },
+                      ].map((row) => (
+                        <div key={row.label} className="mt-3">
+                          <p className="text-xs font-bold text-white/80">{row.icon} {row.label}</p>
+                          <p className="mt-0.5 text-xs leading-snug text-white/60">
+                            {String(row.text || "").slice(0, 14)}
+                            <span className="select-none blur-[4px]" aria-hidden> 이 부분은 심층 풀이에서 자세히 알려 드려요</span>
+                          </p>
+                        </div>
+                      ))}
+                      <p className="mt-4 rounded-xl bg-gradient-to-r from-pink-500 via-rose-400 to-violet-400 py-3 text-center text-sm font-black text-white">
+                        궁합 심층 풀이 보기 · 2,200원 ↓
+                      </p>
+                    </button>
+                  </>
                 )}
               </div>
 
-              {/* 궁합 심층 풀이는 카드 아래에 있어 공유 버튼에서 끝난 줄 알기 쉬움 — 여기서 바로 내려가게 */}
-              {!hiddenInApp("match") && (
-              <button onClick={() => document.getElementById("match-deep")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mb-3 w-full rounded-2xl border border-pink-400/40 bg-gradient-to-r from-pink-500/15 to-violet-500/15 px-4 py-4 text-sm font-bold text-pink-200 transition-colors hover:from-pink-500/25 hover:to-violet-500/25">
-                💞 더 깊이 보기 — 어디서 맞고 어디서 부딪힐까? ↓
-              </button>
-              )}
 
+</div>
+</div>
+)}
+
+{/* 궁합 심층 풀이(2,200원) — 무료 결과 아래. 모바일 결제에서 돌아오면 무료 결과 없이도 풀이를 보여 주고 이 탭으로 옮긴다 */}
+<MatchDeep myInfo={myInfo} partnerInfo={partnerInfo} relationshipType={relationshipType} hasFreeResult={!!resultData && !isLoading} onShow={() => onNavigate("match")} />
+{/* 공유·다시 보기는 심층 풀이 아래로(12/8 — 위에 있으면 여기서 끝난 줄 알고 나갔다) */}
+{resultData && !isLoading && (
+<div className="mx-auto mt-6 w-full max-w-md">
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => {
@@ -5950,21 +5993,8 @@ function MatchTab({ isVisible, onNavigate }: { isVisible: boolean, onNavigate: (
                   ↺ 다른 사람과 궁합 보기
                 </button>
               </div>
-
-              {/* 🚀 유도 깔때기: 기적의 제단으로 자연스럽게 연결 */}
-              <div className="mt-6 pt-6 border-t border-white/10">
-                <p className="text-center text-xs text-white/50 mb-3">우리 관계의 긍정적인 에너지를 모으고 싶다면?</p>
-                <button onClick={() => { window.scrollTo(0,0); onNavigate('altar'); }} className="w-full rounded-2xl bg-gradient-to-r from-purple-500 to-pink-600 px-4 py-4 text-sm font-bold text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:scale-[1.02] transition-transform">
-                  🙏 기적의 제단에 소원 빌러 가기
-                </button>
-                </div>
-
-</div>
 </div>
 )}
-
-{/* 궁합 심층 풀이(2,200원) — 무료 결과 아래. 모바일 결제에서 돌아오면 무료 결과 없이도 풀이를 보여 주고 이 탭으로 옮긴다 */}
-<MatchDeep myInfo={myInfo} partnerInfo={partnerInfo} relationshipType={relationshipType} hasFreeResult={!!resultData && !isLoading} onShow={() => onNavigate("match")} />
 
 <SeoAccordion title="궁합(宮合)이란 무엇인가요? ▾" items={[
 { q: "궁합의 원리", a: "궁합은 두 사람의 사주팔자를 대조하여 음양오행의 조화와 상생·상극 관계를 분석하는 것입니다. 단순한 미신이 아니라 두 사람의 에너지 특성을 이해하여 더 행복한 관계를 만들기 위한 지혜입니다." },

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { logEvent } from "@/lib/analytics";
 import { PaidWaiting, usePaidProduct } from "@/lib/paid/use-paid-product";
 import { FreeVsPaid } from "@/components/paid/FreeVsPaid";
 import {
@@ -71,6 +72,21 @@ export function MatchDeep({
   );
 
   const paid = deep.paid;
+  // 12/8: 무료 결과를 본 사람 중 몇 명이 판매 카드까지 내려오는지 센다(예전엔 기록이 없었다)
+  const sellRef = useRef<HTMLElement>(null);
+  const showsSellCard = !paid && hasFreeResult && !deep.generating;
+  useEffect(() => {
+    const el = sellRef.current;
+    if (!showsSellCard || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        void logEvent("match_deep_view", {});
+        io.disconnect();
+      }
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showsSellCard]);
   if (!paid && !hasFreeResult && !deep.generating && !deep.error) return deep.paymentModal;
   // 옛 앱(1.1.9 전)은 구글 결제가 안 되므로 판매 안내를 숨긴다
   if (!paid && !deep.generating && deep.app.isApp && !deep.app.canBuy) return deep.paymentModal;
@@ -150,7 +166,7 @@ export function MatchDeep({
           ) : null}
         </div>
       ) : (
-        <section className="rounded-3xl border border-pink-400/30 bg-gradient-to-b from-pink-950/40 to-violet-950/30 p-5 text-center">
+        <section ref={sellRef} className="rounded-3xl border border-pink-400/30 bg-gradient-to-b from-pink-950/40 to-violet-950/30 p-5 text-center">
           <p className="text-xs font-semibold tracking-widest text-pink-300/80">궁합 심층 풀이</p>
           <h3 className="mt-1 text-lg font-black text-pink-100">두 사람, 어디서 맞고 어디서 부딪힐까?</h3>
           <FreeVsPaid
