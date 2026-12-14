@@ -471,6 +471,22 @@ export function DetailPaywall({
         </div>
       ) : null}
 
+      {/* 가린 달 바로 아래에도 같은 버튼(12/14) — 휴대폰에선 아래 버튼이 두 화면 밑이라 여기서 궁금할 때 바로 누르게 */}
+      {keys && !alreadyOwned && !generating && !appNeedsUpdate ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onBuy}
+          className="mt-4 w-full rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-rose-400 py-3.5 text-sm font-black text-stone-950 shadow-lg shadow-amber-900/40 transition hover:brightness-105 disabled:opacity-60"
+        >
+          {busy
+            ? "결제 진행 중…"
+            : adminFree
+              ? "⚡ [운영자] 무료로 상세 풀이 보기"
+              : `가려진 달 확인하기 · ${NEWYEAR_DETAIL_PRICE_WON.toLocaleString()}원`}
+        </button>
+      ) : null}
+
       <div className="mt-5 rounded-2xl border border-amber-400/20 bg-black/30 p-4 text-left">
         <p className="text-center text-[11px] font-semibold tracking-widest text-amber-300/70">상세 풀이에 담긴 내용</p>
         <ol className="mt-3 space-y-2.5">
