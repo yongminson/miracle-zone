@@ -60,6 +60,7 @@ import { ProfileQuickPicker } from "@/components/profiles/ProfileQuickPicker";
 import { DailyMoodTracker } from "@/components/records/DailyMoodTracker";
 import { WeekLuck } from "@/components/calendar/WeekLuck";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
+import { VipReportCta } from "@/components/vip/VipReportCta";
 import { MatchDeep } from "@/components/match/MatchDeep";
 import { APP_GATED_MENU_IDS, useHiddenInApp } from "@/lib/app-product-gate";
 import { isPaidProductReturn } from "@/lib/paid/use-paid-product";
@@ -1080,6 +1081,9 @@ function FortuneTab({ isVisible }: { isVisible: boolean }) {
 
                 {/* 이번 주 나의 흐름 — 날마다 다시 볼 이유 */}
                 <WeekLuck birthDate={birthDate} calendarType={calendarType} source="fortune" />
+
+                {/* 오늘 하루 → 평생 흐름 리포트로(12/14, 앱 손님 리포트 방문 급감) */}
+                <VipReportCta from="fortune_result" />
 
                 {/* 웹 손님을 앱으로 — 앱 손님이 다시 오고 사는 비율이 훨씬 높다(앱 안·아이폰에선 안 보임) */}
                 <AppInstallCta place="fortune" />

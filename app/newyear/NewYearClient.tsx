@@ -14,6 +14,7 @@ import { WeekLuck } from "@/components/calendar/WeekLuck";
 import { ShareCardButton } from "./ShareCardButton";
 import { KakaoShareButton } from "@/components/share/KakaoShareButton";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
+import { VipReportCta } from "@/components/vip/VipReportCta";
 import { newYearMonthReason, newYearYearReason } from "@/lib/newyear/newyear-reason";
 import { NEWYEAR_QUICK_KEY, type NewYearQuickInput } from "@/components/newyear/NewYearQuickForm";
 
@@ -549,6 +550,8 @@ function ResultView({
           상세 풀이 다시 보기 ↑
         </a>
       )}
+
+      <VipReportCta from="newyear_result" />
 
       {/* 웹: 카톡 공유(11월 공유 0건 → 가장 익숙한 노란 버튼). 앱·토스에서는 컴포넌트가 스스로 숨는다 */}
       <KakaoShareButton
