@@ -15,9 +15,10 @@ export function VipReportCta({ from }: { from: string }) {
       onClick={() => void logEvent("vip_link_click", { from })}
       className="block rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-amber-900/10 px-4 py-3.5 text-left"
     >
-      <p className="text-sm font-bold text-amber-100 break-keep">👑 올해 말고, 평생 흐름이 궁금하다면</p>
+      <p className="text-sm font-bold text-amber-100 break-keep">올해 말고, 평생 흐름이 궁금하다면</p>
       <p className="mt-1 text-[12px] leading-relaxed text-white/60 break-keep">
-        타고난 성향·지금 대운·앞으로 5년을 14장 PDF로 — 사주 인사이트 리포트 4,400원 <span className="font-bold text-amber-200">견본 보기 →</span>
+        타고난 성향, 지금 대운, 앞으로 5년을 14장 PDF로 정리한 사주 인사이트 리포트(4,400원){" "}
+        <span className="font-bold text-amber-200">견본 보기 →</span>
       </p>
     </Link>
   );

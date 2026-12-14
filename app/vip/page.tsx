@@ -1329,7 +1329,7 @@ export default function VipLandingPage() {
           Miracle Zone Premium
         </p>
         <h1 className="mt-4 text-center font-serif text-[1.65rem] font-semibold leading-snug tracking-tight text-amber-50 sm:text-3xl sm:leading-tight">
-          🔥 내 사주가 말해 주는
+          내 사주가 말해 주는
           <br /> 타고난 성향과 앞으로 5년
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed text-slate-400">
