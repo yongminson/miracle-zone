@@ -296,21 +296,21 @@ export default function VipLandingPage() {
       date: "성향 정리",
       star: "①",
       job: "자기이해",
-      text: "입력한 생년월일과 선택 정보를 바탕으로 현재 확인 가능한 성향과 생활 패턴을 읽기 쉽게 정리합니다.",
+      text: "타고난 성향·강점·약점을 사주 근거와 함께 정리해, 나를 설명하는 한 장이 생깁니다.",
     },
     {
       name: "활용 예시 2",
       date: "선택 점검",
       star: "②",
       job: "생활 인사이트",
-      text: "일·관계·생활 습관을 돌아볼 질문과 실천 아이디어를 제공하며 중요한 결정은 사용자가 직접 판단하도록 돕습니다.",
+      text: "지금 대운과 앞으로 5년 흐름을 보고, 이직·연애·돈 관리처럼 큰 선택의 시기를 미리 잡습니다.",
     },
     {
       name: "활용 예시 3",
       date: "PDF 보관",
       star: "③",
       job: "실천 가이드",
-      text: "결과를 PDF로 저장해 두고 목표와 행동 계획을 정리하는 참고 자료로 활용할 수 있습니다.",
+      text: "PDF로 저장해 두고 해가 바뀔 때마다 다시 꺼내 보며 계획을 점검합니다.",
     },
   ];
 
@@ -1329,19 +1329,19 @@ export default function VipLandingPage() {
           Miracle Zone Premium
         </p>
         <h1 className="mt-4 text-center font-serif text-[1.65rem] font-semibold leading-snug tracking-tight text-amber-50 sm:text-3xl sm:leading-tight">
-          🔥 입력 정보로 살펴보는 나의 성향과 생활 인사이트
-          <br className="sm:hidden" /> 이해하기 쉬운 PDF로 정리합니다
+          🔥 내 사주가 말해 주는
+          <br /> 타고난 성향과 앞으로 5년
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed text-slate-400">
-          절기 기준 명식·시주·십성·대운과 향후 5개년 흐름을 계산하고, 재물·직장·연애·관계·생활 관리까지 14장 PDF로 정리합니다.
+          만세력으로 계산한 명식·십성·대운을 근거로 재물·직장·연애·관계를 분명하게 풀어, 14장 PDF로 드립니다.
         </p>
 
-        {/* 제공 방식 배지 */}
+        {/* 제공 방식 배지 — 가격을 첫 화면에(2026-12-14, 휴대폰에선 결제 버튼이 세 화면 아래라 가격이 안 보였다) */}
         <div className="mt-10 grid grid-cols-3 gap-3">
           {[
-            { number: "PDF", label: "다운로드 제공" },
-            { number: "1회", label: "결제당 리포트 발급" },
             { number: "14장", label: "나만의 맞춤 풀이" },
+            { number: "5년", label: "해마다 흐름 풀이" },
+            { number: "4,400원", label: "한 번 결제" },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-center">
               <p className="text-lg font-bold text-amber-300">{item.number}</p>
@@ -1349,6 +1349,19 @@ export default function VipLandingPage() {
             </div>
           ))}
         </div>
+
+        {!isAdminMode ? (
+          <div className="mt-6 space-y-3">
+            <VipSampleButton />
+            <button
+              type="button"
+              onClick={() => document.getElementById("vip-form")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="w-full rounded-2xl bg-gradient-to-r from-amber-700 via-amber-500 to-yellow-500 px-5 py-3 text-sm font-bold text-stone-950"
+            >
+              내 정보 넣고 리포트 받기 ↓
+            </button>
+          </div>
+        ) : null}
 
         <section className="mt-14 space-y-4">
           <h2 className="text-center font-serif text-lg text-amber-200/90">사주 인사이트 리포트 구성</h2>
@@ -1368,7 +1381,7 @@ export default function VipLandingPage() {
               </div>
               <h3 className="mt-4 font-serif text-base font-semibold text-amber-100">참고용 맞춤 상징 부적</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                입력 정보로 일관되게 선택한 개인 상징 이미지를 PDF와 별도 이미지로 제공합니다. 용신 계산이나 효능을 의미하지 않습니다.
+                내 사주에 맞춰 고른 개인 상징 이미지를 PDF와 별도 이미지로 드립니다. 간직용 상징이며 효능을 보장하지는 않습니다.
               </p>
             </article>
             <article className="rounded-2xl border border-amber-500/20 bg-gradient-to-b from-slate-900/90 to-black/40 p-5 shadow-lg shadow-amber-950/20">
@@ -1383,7 +1396,7 @@ export default function VipLandingPage() {
           </div>
         </section>
 
-        <section className="mt-16 rounded-3xl border border-amber-500/25 bg-gradient-to-br from-slate-950/95 via-[#0c1222] to-black/80 p-6 shadow-2xl shadow-black/50 sm:p-8">
+        <section id="vip-form" className="mt-16 scroll-mt-20 rounded-3xl border border-amber-500/25 bg-gradient-to-br from-slate-950/95 via-[#0c1222] to-black/80 p-6 shadow-2xl shadow-black/50 sm:p-8">
           <div className="mb-6 flex items-center gap-2 text-amber-400">
             <Sparkles className="h-5 w-5 shrink-0" aria-hidden />
             <h2 className="font-serif text-lg font-semibold text-amber-50">정보 입력</h2>
@@ -1400,7 +1413,6 @@ export default function VipLandingPage() {
               setGender(profile.gender);
               setBirthDate(profile.birthDate);
               setBirthTime(profile.birthTime);
-              if (profile.mbti) setMbti(profile.mbti);
             }}
           />
 
@@ -1491,19 +1503,7 @@ export default function VipLandingPage() {
                   </label>
                 </div>
               </fieldset>
-              <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-amber-500/80">
-                  MBTI (선택)
-                </span>
-                <input
-                  type="text"
-                  value={mbti}
-                  onChange={(e) => setMbti(e.target.value.toUpperCase())}
-                  placeholder="예: INFJ"
-                  maxLength={4}
-                  className="w-full rounded-xl border border-slate-700/80 bg-black/40 px-4 py-3 text-sm uppercase tracking-widest text-slate-100 outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-600 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20"
-                />
-              </label>
+              {/* MBTI 칸은 12/14 오너 요청으로 뺐다 — 서버는 MBTI 없으면 언급하지 않게 이미 처리 */}
             </div>
 
             {errorMessage ? (
