@@ -61,6 +61,7 @@ import { DailyMoodTracker } from "@/components/records/DailyMoodTracker";
 import { WeekLuck } from "@/components/calendar/WeekLuck";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { VipReportCta } from "@/components/vip/VipReportCta";
+import { ReadAloudButton } from "@/components/ReadAloudButton";
 import { MatchDeep } from "@/components/match/MatchDeep";
 import { APP_GATED_MENU_IDS, useHiddenInApp } from "@/lib/app-product-gate";
 import { isPaidProductReturn } from "@/lib/paid/use-paid-product";
@@ -987,6 +988,14 @@ function FortuneTab({ isVisible }: { isVisible: boolean }) {
                     </p>
                   </div>
                 )}
+
+                <div className="flex justify-end">
+                  <ReadAloudButton
+                    from="fortune_result"
+                    label="오늘의 운세 읽어 주기"
+                    text={FORTUNE_CATEGORIES.map((c, i) => `${c.title}. ${fortuneData.texts?.[i] ?? ""}`).join(" ")}
+                  />
+                </div>
 
                 <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
                   {FORTUNE_CATEGORIES.map((cat, i) => {

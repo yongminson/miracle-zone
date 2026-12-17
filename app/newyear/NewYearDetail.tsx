@@ -17,6 +17,7 @@ import { ReviewForm, ReviewList } from "@/components/reviews/Reviews";
 import { FreeVsPaid } from "@/components/paid/FreeVsPaid";
 import { purchaseNewYearOnToss } from "./toss-purchase";
 import { NewYearSampleButton } from "./NewYearSample";
+import { ReadAloudButton } from "@/components/ReadAloudButton";
 
 /**
  * 신년운세 상세 풀이(유료) — 결제·다시 보기·화면.
@@ -590,6 +591,14 @@ export function DetailView({
         <p className="text-center text-xs font-semibold tracking-widest text-amber-300/80">2027 상세 풀이</p>
         <p className="mt-2 text-center text-lg font-black text-amber-100">“{detail.motto}”</p>
         <p className="mt-4 text-sm leading-relaxed text-white/75">{detail.overview}</p>
+        {/* 총평·영역 풀이까지 읽는다(달별 12달은 길어서 뺀다) */}
+        <div className="mt-3 flex justify-center">
+          <ReadAloudButton
+            from={sample ? "newyear_sample" : "newyear_detail"}
+            label="상세 풀이 읽어 주기"
+            text={[`${detail.motto}.`, detail.overview, ...areas.map((a) => `${a.label}. ${a.summary} 할 일. ${a.doThis} 피할 일. ${a.avoid}`)].join(" ")}
+          />
+        </div>
       </section>
 
       {keys ? (
