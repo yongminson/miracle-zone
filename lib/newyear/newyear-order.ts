@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { calculateNewYear } from "./newyear-engine";
 import { generateNewYearDetail } from "./newyear-detail-ai";
+import { alignAreasToKeyMonths, newYearKeyMonths } from "./newyear-keys";
 import type { NewYearDetail, NewYearDetailInput, NewYearResult } from "./newyear-types";
 
 /**
@@ -44,7 +45,7 @@ async function writeDetail(
   const input = rowToInput(row);
   const result = calculateNewYear(input);
   if (row.detail) {
-    return { ok: true, input, result, detail: row.detail, reopened: true };
+    return { ok: true, input, result, detail: aligned(row.detail, input, result), reopened: true };
   }
   // 토스 지급 단계 — 주문만 남기고 바로 끝낸다. 풀이는 화면이 이어서 요청한다
   if (!generate) {
@@ -71,7 +72,12 @@ async function writeDetail(
     // 저장에 실패해도 이번 화면에는 보여준다. 다시 열면 한 번 더 만든다
     console.error("[newyear-order] detail save failed", error);
   }
-  return { ok: true, input, result, detail, reopened: false };
+  return { ok: true, input, result, detail: aligned(detail, input, result), reopened: false };
+}
+
+/** 영역 풀이의 달을 화면 핵심 달 표와 맞춘다 — 웹·토스·앱이 모두 이 응답을 쓰고, 옛 주문의 저장된 풀이도 열 때 맞춰진다(12/17) */
+function aligned(detail: NewYearDetail, input: NewYearDetailInput, result: NewYearResult): NewYearDetail {
+  return { ...detail, areas: alignAreasToKeyMonths(detail.areas, newYearKeyMonths(result, input.gender), result.cautionMonths) };
 }
 
 export async function fulfillNewYearOrder(params: {

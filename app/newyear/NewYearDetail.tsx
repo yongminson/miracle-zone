@@ -12,7 +12,7 @@ import {
   type NewYearGender,
   type NewYearResult,
 } from "@/lib/newyear/newyear-types";
-import { KEY_TOPIC_LABEL, newYearKeyMonths, type NewYearKeyTopic } from "@/lib/newyear/newyear-keys";
+import { KEY_TOPIC_LABEL, alignAreasToKeyMonths, newYearKeyMonths, type NewYearKeyTopic } from "@/lib/newyear/newyear-keys";
 import { ReviewForm, ReviewList } from "@/components/reviews/Reviews";
 import { FreeVsPaid } from "@/components/paid/FreeVsPaid";
 import { purchaseNewYearOnToss } from "./toss-purchase";
@@ -582,6 +582,8 @@ export function DetailView({
 }) {
   // 결제 전에 가려 두었던 핵심 달을 여기서 공개한다(같은 계산)
   const keys = gender ? newYearKeyMonths(result, gender) : null;
+  // 서버도 맞춰 보내지만, 견본(정적 파일)처럼 서버를 거치지 않는 풀이도 핵심 달 표와 같은 달만 말하게(12/17)
+  const areas = keys ? alignAreasToKeyMonths(detail.areas, keys, result.cautionMonths) : detail.areas;
   return (
     <div className="space-y-4">
       <section className="rounded-3xl border border-amber-400/30 bg-gradient-to-b from-amber-950/40 to-black/40 p-5">
@@ -597,13 +599,19 @@ export function DetailView({
             {(Object.keys(KEY_TOPIC_LABEL) as NewYearKeyTopic[])
               .filter((topic) => keys[topic].length > 0)
               .map((topic) => (
-                <div key={topic} className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-4 py-3">
+                <div key={topic} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-2xl bg-white/[0.04] px-4 py-3">
                   <p className="text-[13px] font-bold text-white/85 break-keep">
                     {KEY_TOPIC_LABEL[topic].emoji} {KEY_TOPIC_LABEL[topic].title}
                   </p>
                   <p className="shrink-0 text-base font-black text-amber-300">
                     {keys[topic].map((m) => `${m}월`).join(" · ")}
                   </p>
+                  {/* 12/17: 같은 달이 조심할 달에도 있으면 한 줄로 같이 설명(좋은 칸에만 두면 말이 엇갈린다) */}
+                  {keys[topic].some((m) => result.cautionMonths.includes(m)) ? (
+                    <p className="basis-full text-[11px] text-rose-200/80 break-keep">
+                      {keys[topic].filter((m) => result.cautionMonths.includes(m)).join("·")}월은 조심할 달과 겹쳐요. 신호는 오지만 무리하지 마세요.
+                    </p>
+                  ) : null}
                 </div>
               ))}
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-rose-500/[0.07] px-4 py-3">
@@ -618,7 +626,7 @@ export function DetailView({
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2">
-        {detail.areas.map((area) => (
+        {areas.map((area) => (
           <div key={area.key} className="rounded-2xl border border-white/10 bg-black/40 p-4">
             <p className="text-sm font-bold text-rose-200">{area.label}</p>
             <p className="mt-1.5 text-[13px] leading-relaxed text-white/70">{area.summary}</p>

@@ -68,8 +68,73 @@ export const KEY_TOPIC_LABEL: Record<NewYearKeyTopic, { emoji: string; title: st
 };
 
 /** 유료 풀이 프롬프트에 넣는 문장 — 화면에서 보여 주는 핵심 달과 반드시 같아야 한다 */
-export function keyMonthsForPrompt(keys: NewYearKeyMonths): string {
-  const line = (topic: NewYearKeyTopic) =>
-    keys[topic].length ? `${KEY_TOPIC_LABEL[topic].title}: ${keys[topic].join(", ")}월` : `${KEY_TOPIC_LABEL[topic].title}: 없음`;
+export function keyMonthsForPrompt(keys: NewYearKeyMonths, caution: number[] = []): string {
+  const line = (topic: NewYearKeyTopic) => {
+    if (!keys[topic].length) return `${KEY_TOPIC_LABEL[topic].title}: 없음`;
+    const overlap = keys[topic].filter((m) => caution.includes(m));
+    return `${KEY_TOPIC_LABEL[topic].title}: ${keys[topic].join(", ")}월${overlap.length ? ` (${overlap.join(", ")}월은 조심할 달과 겹침)` : ""}`;
+  };
   return [line("money"), line("love"), line("work")].join("\n");
+}
+
+/**
+ * 영역 풀이(재물·연애·직장)의 달을 핵심 달 계산값에 맞춘다 (12/17 오너 지적: 핵심 달 표 2·3월 vs 재물 풀이 2·10월).
+ * AI 에게 다시 쓰게 해도 어긋날 때가 있어, 보여 주기 직전에 계산으로 정리한다(옛 주문에 저장된 풀이도 같이 고쳐진다).
+ * - summary·doThis 에서 그 영역 핵심 달·조심할 달이 아닌 달을 말하는 문장은 뺀다.
+ * - 남은 글이 핵심 달을 다 말하지 않으면 계산값 한 문장을 맨 앞에 붙인다. 조심할 달과 겹치는 달은 "무리하지 말 것"을 같이 적는다.
+ * - avoid 는 조심할 달을 짚는 칸이라 조심할 달·핵심 달이 아닌 달을 말하는 문장만 뺀다.
+ */
+const MONTH_RE = /(?<!\d)(1[0-2]|[1-9])월/g;
+const AREA_TOPICS: Record<string, NewYearKeyTopic> = { money: "money", love: "love", work: "work" };
+
+function monthsIn(s: string): number[] {
+  return [...s.matchAll(MONTH_RE)].map((m) => Number(m[1]));
+}
+
+/** 허용한 달만 말하는 문장만 남긴다 */
+function keepSentences(text: string, allowed: number[]): string {
+  return text
+    .split(/(?<=[.!?。])\s+/)
+    .filter((s) => monthsIn(s).every((m) => allowed.includes(m)))
+    .join(" ")
+    .trim();
+}
+
+/** 핵심 달 한 문장 — 조심할 달과 겹치면 한 문장 안에서 같이 설명 */
+export function keyMonthsSentence(topic: NewYearKeyTopic, months: number[], caution: number[]): string {
+  const overlap = months.filter((m) => caution.includes(m));
+  const base = `${KEY_TOPIC_LABEL[topic].title}은 ${months.join("·")}월입니다.`;
+  return overlap.length
+    ? `${base.slice(0, -1)}만, ${overlap.join("·")}월은 조심할 달과 겹쳐 신호는 오지만 무리하지 않는 게 좋습니다.`
+    : base;
+}
+
+/** 한 문장짜리 칸(할 일·피할 일)에서 문장을 다 뺐을 때 — 달 표현만 지운다("6월에는 감정적으로…" → "감정적으로…") */
+function dropMonthWords(text: string): string {
+  return text.replace(/(?<!\d)(1[0-2]|[1-9])월(에는|에도|에|은|는|과|와|·|,)?\s*/g, "").trim();
+}
+
+export function alignAreasToKeyMonths<A extends { key: string; summary: string; doThis: string; avoid: string }>(
+  areas: A[],
+  keys: NewYearKeyMonths,
+  caution: number[],
+): A[] {
+  return areas.map((area) => {
+    const topic = AREA_TOPICS[area.key];
+    if (!topic || keys[topic].length === 0) return area;
+    const allowed = [...keys[topic], ...caution];
+    let summary = keepSentences(area.summary, allowed);
+    const doThis = keepSentences(area.doThis, allowed) || dropMonthWords(area.doThis);
+    const avoid = keepSentences(area.avoid, allowed) || dropMonthWords(area.avoid);
+    // 핵심 달을 다 말하지 않았으면(문장을 뺀 경우 포함) 계산값 한 문장을 앞에, 다 말했는데 조심할 달과 겹치면 그 설명만 뒤에 붙인다
+    const said = monthsIn(`${summary} ${doThis}`);
+    const allSaid = keys[topic].every((m) => said.includes(m));
+    const overlaps = keys[topic].some((m) => caution.includes(m));
+    if (!allSaid) summary = `${keyMonthsSentence(topic, keys[topic], caution)} ${summary}`.trim();
+    else if (overlaps) {
+      const overlap = keys[topic].filter((m) => caution.includes(m));
+      summary = `${summary} ${overlap.join("·")}월은 조심할 달과 겹쳐, 신호는 오지만 무리하지 않는 게 좋습니다.`.trim();
+    }
+    return { ...area, summary, doThis, avoid };
+  });
 }
