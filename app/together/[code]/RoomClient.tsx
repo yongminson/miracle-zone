@@ -182,7 +182,9 @@ export function RoomClient({ code }: { code: string }) {
   const isPair = data.room.kind === "pair";
   const full = isPair ? data.members.length >= 2 : data.members.length >= 30;
   const ranking = data.ranking;
-  const myBest = mine && ranking ? ranking.bestFor[mine.memberId] : undefined;
+  const myBest = isMember && mine && ranking ? ranking.bestFor[mine.memberId] : undefined;
+  // 12/17: 참가자 별명이 "나"면 "나 · 82점"이 보는 사람 자신처럼 읽혔다 — 카드에 보는 사람 이름을 같이 적는다
+  const myName = isMember ? data.members.find((m) => m.id === mine?.memberId)?.nickname : undefined;
   const firstName = data.members[0]?.nickname;
 
   const joinForm = (
@@ -307,8 +309,8 @@ export function RoomClient({ code }: { code: string }) {
           {isMember || full ? shareBox : null}
           {myBest ? (
             <section className="mt-5 rounded-2xl border border-pink-400/40 bg-pink-500/10 px-4 py-4 text-center">
-              <p className="text-xs text-pink-200/80">이 방에서 나랑 제일 잘 맞는 사람</p>
-              <p className="mt-1 text-xl font-black text-pink-100">{myBest.partnerName} · {myBest.score}점</p>
+              <p className="text-xs text-pink-200/80">이 방에서 {myName ? `${myName}님과` : "나랑"} 제일 잘 맞는 사람</p>
+              <p className="mt-1 text-xl font-black text-pink-100">{myBest.partnerName}님 · {myBest.score}점</p>
             </section>
           ) : null}
 
