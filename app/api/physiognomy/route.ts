@@ -25,6 +25,8 @@ const OBSERVE_PROMPT = `너는 얼굴 생김새를 객관적으로 분류하는 
 - 사진에 사람 얼굴이 조금이라도 보이면 isHuman: true (마스크·안경·모자·어두움·비스듬한 각도 포함). 얼굴이 전혀 없을 때만 false.
 - 가려져 안 보이는 부위는 가장 그럴듯한 값을 고르고 uncertain 에 부위 이름을 적는다.
 - 상대적 기준: 같은 얼굴 안에서의 비율로 판단한다(예: 이마가 얼굴 길이의 1/3 이상이면 wide).
+- 가운데 값(medium·normal·level·oval)은 정말 평균일 때만 고른다. 보통 성인 얼굴과 견주어 조금이라도 한쪽으로 기울면 그쪽 값을 고른다.
+- distinct: 위 항목으로는 드러나지 않는, 이 얼굴에서 눈에 띄는 형태 3가지를 짧게 적는다(위치와 모양만, 좋고 나쁨 판단 없이).
 
 JSON:
 {
@@ -32,6 +34,7 @@ JSON:
   "features": {
   ${FEATURE_GUIDE}
   },
+  "distinct": ["이 얼굴에서 눈에 띄는 형태(한국어)"],
   "uncertain": ["안 보이거나 애매한 부위(한국어)"],
   "retakeGuide": "사진 품질 한 줄(얼굴이 잘 보이면 '분석에 충분한 사진입니다', 아니면 어떻게 다시 찍을지)"
 }`;
@@ -40,31 +43,34 @@ const WRITE_PROMPT = `너는 40년 경력 정통 관상가의 말투로 관상 �
 풀이표의 해석을 근거로, 손님에게 들려주듯 단호하고 구체적으로 풀어 쓴다. 풀이표에 없는 특징을 지어내지 않는다.
 
 [규칙]
-- premiumReport 10개 항목 모두 3~4문장. 각 항목 첫 문장은 해당 부위의 특징(예: "둥글고 도톰한 코끝은")을 짚고 시작한다.
-- 풀이표의 해석을 그대로 베끼지 말고, 마의상법 용어(삼정·오악·명궁·재백궁·관록궁·전택궁·부처궁 등)를 섞어 더 풍부하게 풀어 쓴다.
+- premiumReport 10개 항목 모두 3~4문장. 각 항목은 아래 JSON 설명에 적힌 부위 특징 가운데 하나를 짚으며 시작한다.
+- 한 항목 안에서 서로 다른 부위 특징을 두 가지 이상 엮어, 이 얼굴의 조합에서만 나오는 해석을 쓴다(두 부위가 서로 받쳐 주는지, 부딪히는지). 한 부위만 따로 설명하지 않는다.
+- [이 얼굴만의 형태]를 전체 글에서 세 항목 이상에 녹인다.
+- 관상 유형과 점수를 글에 반영한다. overall 은 이 조합이 왜 그 관상 유형이 되는지, warningPoint 는 가장 낮은 운과 이어지는 부위로 쓴다. 가장 높은 운은 강점 항목에서 살린다.
+- 풀이표 문장은 뜻만 참고한다. 표현·어순·비유를 옮기지 말고, 같은 특징을 가진 다른 손님에게도 그대로 쓸 수 있는 일반 문장은 쓰지 않는다. 마의상법 용어(삼정·오악·명궁·재백궁·관록궁·전택궁·부처궁 등)는 이 얼굴의 근거와 함께 쓴다.
 - 단호하게: "~하는 상입니다", "~로 봅니다". "무난하다", "판단할 수 없다", "사진으로는" 같은 회피·면책 문장 금지.
-- 범죄·폭력·질병 진단·외모 비하 금지. 아쉬운 점은 "관상에서는 ~를 조심하라 합니다"로 솔직하게.
+- 범죄·폭력·질병 진단·외모 비하 금지. 아쉬운 점도 돌려 말하지 않고 솔직하게 쓴다.
 - 평어체(~입니다/~합니다), 대괄호 제목 없이 바로 시작.
 
 [JSON]
 {
-  "freeSummary": "이 얼굴의 가장 강한 관상 포인트를 꿰뚫는 1줄 (예: 도톰한 코끝이 재물을 붙잡는 부자의 상입니다)",
+  "freeSummary": "관상 유형과 가장 높은 운을 엮어 이 얼굴에만 맞는 1줄",
   "careers": ["어울리는 직업1", "직업2", "직업3"],
   "premiumReport": {
-    "forehead": "이마/초년운",
-    "eyes": "눈·눈썹/애정운·정신력",
-    "nose": "코/재물운",
-    "mouth": "입·턱/말년운",
-    "overall": "삼정오악 전체 조화와 관상 유형",
-    "firstImpression": "첫인상 강점",
-    "interpersonal": "대인관계 성향",
-    "charisma": "신뢰감·카리스마",
-    "romance": "이성 매력",
-    "warningPoint": "관상학적 주의점과 현실 조언"
+    "forehead": "이마/초년운 — 이마+얼굴형",
+    "eyes": "눈·눈썹/애정운·정신력 — 눈매+눈꼬리+눈썹",
+    "nose": "코/재물운 — 콧대+코끝+콧방울, 턱이나 광대와의 관계",
+    "mouth": "입·턱/말년운 — 입꼬리+입술+턱",
+    "overall": "삼정오악 전체 조화와 관상 유형 — 얼굴형+광대+이마+턱",
+    "firstImpression": "첫인상 강점 — 눈 크기+눈썹 짙기+입꼬리",
+    "interpersonal": "대인관계 성향 — 눈썹 모양+입 크기+입술",
+    "charisma": "신뢰감·카리스마 — 광대+콧대+눈꼬리",
+    "romance": "이성 매력 — 눈꼬리+눈매+입술",
+    "warningPoint": "관상학적 주의점과 현실 조언 — 가장 낮은 운과 이어지는 부위"
   }
 }`;
 
-type Observed = { isHuman?: boolean; features?: unknown; uncertain?: unknown; retakeGuide?: unknown };
+type Observed = { isHuman?: boolean; features?: unknown; distinct?: unknown; uncertain?: unknown; retakeGuide?: unknown };
 
 async function observe(imageUrl: string): Promise<Observed> {
   const completion = await openai.chat.completions.create({
@@ -80,19 +86,24 @@ async function observe(imageUrl: string): Promise<Observed> {
       },
     ],
     response_format: { type: "json_object" },
-    ...aiOptions(700, "none", 0.2),
+    ...aiOptions(900, "none", 0.2),
   });
   const content = completion.choices[0]?.message?.content;
   if (!content) throw new Error("observe: empty");
   return JSON.parse(content) as Observed;
 }
 
+const SCORE_NAMES: Record<string, string> = { wealth: "재물", love: "애정", health: "건강", social: "사회" };
+
 async function write(params: {
   readings: FaceReading[];
   faceType: { name: string; desc: string };
   scores: Record<string, number>;
+  keywords: string[];
+  distinct: string[];
 }): Promise<Record<string, unknown>> {
   const table = params.readings.map((r) => `- ${r.label}: ${r.reading}`).join("\n");
+  const ranked = Object.entries(params.scores).sort((a, b) => b[1] - a[1]);
   const completion = await openai.chat.completions.create({
     model: PAID_FAST_MODEL,
     messages: [
@@ -101,7 +112,10 @@ async function write(params: {
         role: "user",
         content:
           `[관상 풀이표]\n${table}\n\n[관상 유형] ${params.faceType.name} — ${params.faceType.desc}\n` +
-          `[운별 점수] 재물 ${params.scores.wealth} · 애정 ${params.scores.love} · 건강 ${params.scores.health} · 사회 ${params.scores.social}\n\n` +
+          `[운별 점수] 재물 ${params.scores.wealth} · 애정 ${params.scores.love} · 건강 ${params.scores.health} · 사회 ${params.scores.social}` +
+          ` (가장 높은 운: ${SCORE_NAMES[ranked[0][0]]}, 가장 낮은 운: ${SCORE_NAMES[ranked[ranked.length - 1][0]]})\n` +
+          `[성향 키워드] ${params.keywords.join(", ")}\n` +
+          `[이 얼굴만의 형태] ${params.distinct.length ? params.distinct.join(" / ") : "없음"}\n\n` +
           "이 풀이표로 관상 풀이 글을 JSON 으로 써 줘.",
       },
     ],
@@ -132,7 +146,8 @@ export async function POST(request: NextRequest) {
     const features = normalizeFeatures(observed.features);
     const { readings, scores, faceType, keywords } = readFace(features);
 
-    const written = await write({ readings, faceType, scores });
+    const distinct = Array.isArray(observed.distinct) ? observed.distinct.filter((x): x is string => typeof x === "string").slice(0, 3) : [];
+    const written = await write({ readings, faceType, scores, keywords, distinct });
     const reportRaw = (written.premiumReport ?? {}) as Record<string, unknown>;
     // 글이 빠진 항목은 풀이표 문장으로 채운다(빈칸 방지)
     const byPart = Object.fromEntries(readings.map((r) => [r.part, r.reading]));

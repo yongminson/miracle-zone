@@ -2993,7 +2993,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
 
       const imageHash = generateHash(faceImage);
       // v4(12/8): gpt-6 교체 뒤 고장 난 결과(0점·회피 문장)가 v3 에 남아 같은 사진이면 계속 나왔다 — 버전을 올려 버린다
-      const cachedData = localStorage.getItem(`faceCache_v4_${imageHash}`);
+      const cachedData = localStorage.getItem(`faceCache_v5_${imageHash}`);
 
       let data;
 
@@ -3011,7 +3011,7 @@ function SajuTab({ isVisible, isApp }: { isVisible: boolean; isApp?: boolean }) 
         const hasScores = data?.scores && Object.values(data.scores).some((v: any) => Number(v) > 0);
         if (!data.error && hasScores) {
           try {
-            localStorage.setItem(`faceCache_v4_${imageHash}`, JSON.stringify(data));
+            localStorage.setItem(`faceCache_v5_${imageHash}`, JSON.stringify(data));
           } catch {}
         }
       }
