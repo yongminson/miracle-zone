@@ -6,7 +6,7 @@ import { logEvent } from "@/lib/analytics";
 
 /**
  * 결과 읽어 주기 (2026-12-18 시험) — 휴대폰·브라우저에 원래 있는 읽기 기능(speechSynthesis)이라 비용이 없다.
- * 기능이 없거나 한국어 목소리가 없는 곳(일부 앱 WebView 등)에서는 버튼을 숨긴다.
+ * 읽기 기능이 없는 곳(구글 앱 WebView 등)에서는 버튼을 숨긴다.
  * 누르는 사람이 있는지 read_aloud 이벤트로 보고, 반응이 있으면 자연스러운 AI 목소리로 바꿀지 정한다.
  */
 
@@ -27,29 +27,34 @@ function chunks(text: string): string[] {
 }
 
 export function ReadAloudButton({ text, from, label = "읽어 주기" }: { text: string; from: string; label?: string }) {
-  const [voice, setVoice] = useState<SpeechSynthesisVoice | null | undefined>(undefined);
+  // 12/18: 휴대폰 브라우저는 목소리 목록을 늦게 주거나 빈 채로 줘서, 목록을 기다리면 버튼이 안 나왔다.
+  // 읽기 기능만 있으면 버튼을 보이고, 한국어 목소리를 찾으면 그걸 쓰고 못 찾으면 언어(ko-KR)만 지정해 기기에 맡긴다.
+  const [supported, setSupported] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const runRef = useRef(0);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setVoice(null);
-      return;
-    }
+    if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
+    const synth = window.speechSynthesis;
+    setSupported(true);
     const pick = () => {
-      const voices = window.speechSynthesis.getVoices();
-      // 목록이 아직 안 왔으면(빈 배열) 기다린다 — 안드로이드 크롬은 늦게 채운다
-      if (voices.length) setVoice(voices.find((v) => v.lang.toLowerCase().startsWith("ko")) ?? null);
+      voiceRef.current = synth.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("ko")) ?? null;
     };
     pick();
-    window.speechSynthesis.addEventListener("voiceschanged", pick);
+    // 옛 사파리 등은 addEventListener 가 없을 수 있다
+    try {
+      synth.addEventListener("voiceschanged", pick);
+    } catch {}
     return () => {
-      window.speechSynthesis.removeEventListener("voiceschanged", pick);
-      window.speechSynthesis.cancel();
+      try {
+        synth.removeEventListener("voiceschanged", pick);
+      } catch {}
+      synth.cancel();
     };
   }, []);
 
-  if (!voice) return null;
+  if (!supported) return null;
 
   const stop = () => {
     runRef.current += 1;
@@ -58,19 +63,22 @@ export function ReadAloudButton({ text, from, label = "읽어 주기" }: { text:
   };
 
   const start = () => {
-    stop();
+    const synth = window.speechSynthesis;
+    runRef.current += 1;
+    // 안드로이드 크롬은 cancel 직후 speak 를 삼키는 일이 있어, 읽는 중일 때만 멈춘다
+    if (synth.speaking || synth.pending) synth.cancel();
     const run = runRef.current;
     const parts = chunks(text);
     parts.forEach((part, i) => {
       const u = new SpeechSynthesisUtterance(part);
-      u.voice = voice;
-      u.lang = voice.lang;
+      if (voiceRef.current) u.voice = voiceRef.current;
+      u.lang = voiceRef.current?.lang ?? "ko-KR";
       if (i === parts.length - 1) u.onend = () => runRef.current === run && setSpeaking(false);
       u.onerror = () => runRef.current === run && setSpeaking(false);
-      window.speechSynthesis.speak(u);
+      synth.speak(u);
     });
     setSpeaking(true);
-    void logEvent("read_aloud", { from, chars: text.length });
+    void logEvent("read_aloud", { from, chars: text.length, voice: voiceRef.current ? "ko" : "default" });
   };
 
   return (
