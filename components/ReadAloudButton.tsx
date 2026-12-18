@@ -6,7 +6,7 @@ import { logEvent } from "@/lib/analytics";
 
 /**
  * 결과 읽어 주기 (2026-12-18 시험) — 휴대폰·브라우저에 원래 있는 읽기 기능(speechSynthesis)이라 비용이 없다.
- * 읽기 기능이 없는 곳(구글 앱 WebView 등)에서는 버튼을 숨긴다.
+ * 읽기 기능이 없는 곳에서는 버튼을 숨긴다. 명운 앱은 1.2.3부터 앱이 대신 읽는다(그 전 버전 앱에서는 숨김).
  * 누르는 사람이 있는지 read_aloud 이벤트로 보고, 반응이 있으면 자연스러운 AI 목소리로 바꿀지 정한다.
  */
 
@@ -26,18 +26,43 @@ function chunks(text: string): string[] {
   return out;
 }
 
+type RNWindow = Window & { ReactNativeWebView?: { postMessage: (data: string) => void } };
+
+/** 명운 앱 1.2.3+ 는 WebView 에 읽기 기능이 없어서 앱(expo-speech)이 대신 읽는다 — 앱 표시 MyeongunTTS/1 과 짝 */
+function appBridge(): RNWindow["ReactNativeWebView"] | null {
+  if (typeof window === "undefined" || !navigator.userAgent.includes("MyeongunTTS/")) return null;
+  return (window as RNWindow).ReactNativeWebView ?? null;
+}
+
 export function ReadAloudButton({ text, from, label = "읽어 주기" }: { text: string; from: string; label?: string }) {
   // 12/18: 휴대폰 브라우저는 목소리 목록을 늦게 주거나 빈 채로 줘서, 목록을 기다리면 버튼이 안 나왔다.
   // 읽기 기능만 있으면 버튼을 보이고, 한국어 목소리를 찾으면 그걸 쓰고 못 찾으면 언어(ko-KR)만 지정해 기기에 맡긴다.
-  const [supported, setSupported] = useState(false);
+  const [mode, setMode] = useState<"app" | "web" | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const runRef = useRef(0);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
+    if (typeof window === "undefined") return;
+    const bridge = appBridge();
+    if (bridge) {
+      setMode("app");
+      // 앱이 다 읽었거나 멈췄다고 알려 준다(TTS_DONE)
+      const onMsg = (e: MessageEvent) => {
+        try {
+          const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+          if (data?.type === "TTS_DONE") setSpeaking(false);
+        } catch {}
+      };
+      window.addEventListener("message", onMsg);
+      return () => {
+        window.removeEventListener("message", onMsg);
+        bridge.postMessage(JSON.stringify({ type: "TTS_STOP" }));
+      };
+    }
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     const synth = window.speechSynthesis;
-    setSupported(true);
+    setMode("web");
     const pick = () => {
       voiceRef.current = synth.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("ko")) ?? null;
     };
@@ -54,21 +79,28 @@ export function ReadAloudButton({ text, from, label = "읽어 주기" }: { text:
     };
   }, []);
 
-  if (!supported) return null;
+  if (!mode) return null;
 
   const stop = () => {
     runRef.current += 1;
-    window.speechSynthesis.cancel();
+    if (mode === "app") appBridge()?.postMessage(JSON.stringify({ type: "TTS_STOP" }));
+    else window.speechSynthesis.cancel();
     setSpeaking(false);
   };
 
   const start = () => {
+    const parts = chunks(text);
+    if (mode === "app") {
+      appBridge()?.postMessage(JSON.stringify({ type: "TTS_SPEAK", parts }));
+      setSpeaking(true);
+      void logEvent("read_aloud", { from, chars: text.length, voice: "app" });
+      return;
+    }
     const synth = window.speechSynthesis;
     runRef.current += 1;
     // 안드로이드 크롬은 cancel 직후 speak 를 삼키는 일이 있어, 읽는 중일 때만 멈춘다
     if (synth.speaking || synth.pending) synth.cancel();
     const run = runRef.current;
-    const parts = chunks(text);
     parts.forEach((part, i) => {
       const u = new SpeechSynthesisUtterance(part);
       if (voiceRef.current) u.voice = voiceRef.current;
