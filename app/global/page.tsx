@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { logEvent } from "@/lib/analytics";
-import { CHARACTER, Dialogue, Panel, type Line } from "./ui";
+import { BirthPicker, CHARACTER, Dialogue, Panel, type Line } from "./ui";
 import Readings from "./Readings";
 import type { DayMasterProfile, ElementKey } from "@/lib/global/day-master";
 
@@ -141,8 +141,6 @@ export default function GlobalHome() {
     } catch {}
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-
   return (
     <main className="min-h-screen bg-[#07040f] text-white">
       <div className="mx-auto w-full max-w-md px-4 pb-24 pt-6">
@@ -156,7 +154,7 @@ export default function GlobalHome() {
             <div className="space-y-6">
               {SCENES.slice(0, shown).map((scene, i) => (
                 <section key={scene.img} className="space-y-3">
-                  <Panel src={scene.img} alt={`Scene ${i + 1}`} fallback={scene.lines[0].text} />
+                  <Panel src={scene.img} alt={`Scene ${i + 1}`} fallback={scene.lines[0].text} motion={i % 2 ? "out" : "in"} />
                   {scene.lines.map((line, j) => (
                     <Dialogue key={j} line={line} />
                   ))}
@@ -211,17 +209,10 @@ export default function GlobalHome() {
               <Panel src="/global/seol-portrait.png" alt={CHARACTER} fallback={CHARACTER} />
             </div>
             <Dialogue line={{ who: "seol", text: "Just the date is enough for now. The sky remembers the rest." }} />
-            <label className="block space-y-2">
+            <div className="space-y-2">
               <span className="text-sm text-white/60">Your birthday</span>
-              <input
-                type="date"
-                min="1900-01-01"
-                max={today}
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base text-white [color-scheme:dark]"
-              />
-            </label>
+              <BirthPicker value={birthDate} onChange={setBirthDate} />
+            </div>
             {error && <p className="text-sm text-rose-300">{error}</p>}
             <button
               onClick={submit}

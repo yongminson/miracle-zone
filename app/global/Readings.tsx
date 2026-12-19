@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logEvent } from "@/lib/analytics";
-import { CHARACTER, Dialogue } from "./ui";
+import { BirthPicker, CHARACTER, Dialogue } from "./ui";
 
 /**
  * 글로벌(영어) 유료 풀이 2종 — 연애 사주·궁합. 결제는 앱(구글 인앱결제)에서만.
@@ -167,7 +167,6 @@ export default function Readings({ birthDate }: { birthDate: string }) {
   }
 
   const priceLabel = (p: Product) => (env.isApp || env.isAdmin ? PRICES[p] : "Get the app");
-  const today = new Date().toISOString().slice(0, 10);
 
   if (view === "loading") {
     return (
@@ -265,17 +264,10 @@ export default function Readings({ birthDate }: { birthDate: string }) {
               placeholder="Their first name"
               className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base"
             />
-            <label className="block space-y-1">
+            <div className="space-y-1">
               <span className="text-xs text-white/50">Their birthday</span>
-              <input
-                type="date"
-                min="1900-01-01"
-                max={today}
-                value={form.theirBirthDate}
-                onChange={(e) => setForm({ ...form, theirBirthDate: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base [color-scheme:dark]"
-              />
-            </label>
+              <BirthPicker value={form.theirBirthDate} onChange={(v) => setForm({ ...form, theirBirthDate: v })} />
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(RELATION_LABEL) as Relation[]).map((r) => (
                 <button

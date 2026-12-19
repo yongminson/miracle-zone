@@ -194,3 +194,13 @@ body {
     margin-top: 0px;
   }
 }
+/* Seol(글로벌) 이야기 그림 — 천천히 확대·이동해서 살아 있게. 움직임 줄이기 설정이면 멈춤 */
+@keyframes seol-drift-in { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.12) translate(-2%, -2%); } }
+@keyframes seol-drift-out { from { transform: scale(1.12) translate(2%, -1%); } to { transform: scale(1.02) translate(0, 0); } }
+@keyframes seol-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.seol-drift-in { animation: seol-drift-in 16s ease-in-out infinite alternate; }
+.seol-drift-out { animation: seol-drift-out 16s ease-in-out infinite alternate; }
+.seol-reveal { animation: seol-reveal 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .seol-drift-in, .seol-drift-out, .seol-reveal { animation: none; }
+}
