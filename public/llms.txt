@@ -25,6 +25,11 @@
 - [2027 신년운세](https://saju.ymstudio.co.kr/newyear): 띠별 무료 풀이와 유료 상세 풀이
 - [이달의 운세](https://saju.ymstudio.co.kr/monthly), [좋은 날 고르기](https://saju.ymstudio.co.kr/taekil), [시험 합격운](https://saju.ymstudio.co.kr/season)
 
+## English: Seol, Korean saju for international readers
+- [The 10 Day Masters of Korean saju](https://saju.ymstudio.co.kr/global/day-master): plain-English guide to the ten Day Masters (ilgan), from Gap Wood to Gye Water, with natural matches by stem combination
+- [Find your Day Master](https://saju.ymstudio.co.kr/global): free lookup from a solar birth date, calculated with the Korean manseryeok calendar (no AI)
+- Seol app on Google Play (kr.co.ymstudio.seol): paid love reading and compatibility reading in English. The chart facts are calculated; the prose is written by AI on top of them.
+
 ## 안내
 - [서비스 소개](https://saju.ymstudio.co.kr/about)
 - [블로그](https://saju.ymstudio.co.kr/blog)

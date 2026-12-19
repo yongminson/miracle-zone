@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * 토스는 지급 단계에서 1~3 만 하고(prepareProductOrder) 풀이는 결제가 끝난 뒤 화면이 따로 받는다.
  */
 
-export type PaidProduct = "match_deep" | "taekil" | "season_luck" | "kakao_mind";
+export type PaidProduct = "match_deep" | "taekil" | "season_luck" | "kakao_mind" | "global_love" | "global_match";
 
 export type ProductOrderOutcome<TPaid> = ({ ok: true; reopened: boolean } & TPaid) | { ok: false; status: number; message: string };
 
@@ -25,7 +25,8 @@ type OrderParams<TInput> = {
   supabase: SupabaseClient;
   product: PaidProduct;
   paymentRef: string;
-  platform: "web" | "app" | "toss" | "admin";
+  /** global = 글로벌(영어) 앱 — 금액은 0 으로 저장(달러 매출은 Play 콘솔에서 본다, 한국 매출 합계와 섞지 않음) */
+  platform: "web" | "app" | "toss" | "admin" | "global";
   amountWon: number;
   input: TInput | null;
   /** 결제번호만 알아서는 남의 풀이를 볼 수 없게, 결제할 때 넣은 값과 같아야 연다(보통 내 생년월일) */

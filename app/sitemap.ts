@@ -1,5 +1,6 @@
 import { ZODIAC_2027 } from "@/lib/newyear/zodiac-2027";
 import { bornYearList } from "@/lib/newyear/born-year-2027";
+import { STEM_ORDER } from "@/app/global/day-master/content";
 // app/sitemap.ts
 import { MetadataRoute } from 'next';
 import { supabase } from '@/app/lib/supabase';
@@ -129,6 +130,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     },
+    // 영어 안내(일간 10종) — 글로벌 Seol 앱 입구. /global 이야기 화면 자체는 noindex
+    ...["", ...STEM_ORDER.map((k) => `/${k}`)].map((p) => ({
+      url: `${baseUrl}/global/day-master${p}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
     ...blogUrls,
   ];
 }

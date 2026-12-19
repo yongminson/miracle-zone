@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { logEvent, markTesterDevice } from "@/lib/analytics";
 import { privacyPlainText } from "@/lib/legal/privacy";
 
@@ -84,6 +85,8 @@ const REFUND_TEXT = `[환불 규정 안내]
 export function GlobalSiteFooter() {
   const [showPolicy, setShowPolicy] = useState<"terms" | "privacy" | "refund" | null>(null);
   const [showCompanyInfo, setShowCompanyInfo] = useState(false);
+  // 글로벌(영어) 앱 화면에는 한국어 하단을 띄우지 않는다
+  const isGlobal = usePathname()?.startsWith("/global");
 
   const handleCopyrightDoubleClick = async () => {
     if (localStorage.getItem("MASTER_ADMIN") === "true") {
@@ -114,6 +117,8 @@ export function GlobalSiteFooter() {
       alert("비밀번호가 일치하지 않습니다.");
     }
   };
+
+  if (isGlobal) return null;
 
   return (
     <>
