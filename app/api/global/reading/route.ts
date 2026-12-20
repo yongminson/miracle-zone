@@ -3,37 +3,55 @@ import { hasValidAdminSession } from "@/lib/auth/admin-session";
 import { fulfillProductOrder } from "@/lib/paid/product-order";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin-client";
 import { GLOBAL_PRODUCT_IDS, verifyGoogleGlobalPurchase } from "@/lib/payments/verify-google-global";
-import { dayMasterFromDate } from "@/lib/global/day-master";
+import { dayMasterFromDate, parseBirthTime } from "@/lib/global/day-master";
 import {
   MATCH_GRADE,
+  calculateEx,
   calculateGlobalMatch,
   calculateLove,
+  calculateYear,
+  generateEx,
   generateLove,
   generateMatch,
+  generateYear,
+  type ExDetail,
+  type ExInput,
+  type GlobalCareerFocus,
+  type GlobalExStage,
+  type GlobalLoveFocus,
+  type GlobalLoveStatus,
+  type GlobalOrientation,
   type GlobalRelation,
   type LoveDetail,
   type LoveInput,
   type MatchDetail,
   type MatchInput,
+  type YearDetail,
+  type YearInput,
 } from "@/lib/global/readings";
 
 /**
- * 글로벌(영어) 앱 유료 풀이 — 연애 사주(love)·궁합(match). 새 라우트(기존 API 는 그대로).
- * 앱이 구글 인앱결제 영수증(purchaseToken)을 보내면 결제 확인 → 주문 저장 → AI 풀이.
- * 순서·중복 방지는 lib/paid/product-order.ts 가 지킨다. 웹 결제는 없다.
- * 운영자 모드(admin: true + 운영자 로그인)는 결제 없이 만든다 — 시험·홍보용.
+ * 글로벌(영어) 앱 정예 4종 유료 풀이 — 연애(love)·궁합(match)·재회/썸(ex)·2027 운세/재물(year).
+ * 구글 인앱결제 영수증(purchaseToken) 검증 → 주문 선저장 → AI 5챕터 생성.
  */
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
+type GlobalProductKey = keyof typeof GLOBAL_PRODUCT_IDS;
+
+const PRODUCTS = new Set<GlobalProductKey>(["love", "match", "ex", "year"]);
 const RELATIONS: GlobalRelation[] = ["crush", "partner", "ex"];
+const LOVE_STATUSES = new Set<GlobalLoveStatus>(["single", "crush", "relationship", "ex"]);
+const LOVE_FOCUSES = new Set<GlobalLoveFocus>(["next_partner", "pattern", "their_feelings", "turning_point"]);
+const ORIENTATIONS = new Set<GlobalOrientation>(["men", "women", "everyone"]);
+const EX_STAGES = new Set<GlobalExStage>(["ghosted", "mixed", "breakup", "nocontact"]);
+const CAREER_FOCUSES = new Set<GlobalCareerFocus>(["promotion", "switch", "business", "wealth"]);
 
 function bad(message: string, status = 400) {
   return NextResponse.json({ success: false, message }, { status });
 }
 
-/** 공통 주문 처리의 한국어 오류는 영어로 바꿔 보낸다 */
 function english(message: string, status: number): string {
   if (!/[가-힣]/.test(message)) return message;
   if (status === 409) return "This purchase was already used for another reading.";
@@ -42,12 +60,42 @@ function english(message: string, status: number): string {
 }
 
 function readName(v: unknown): string {
-  return typeof v === "string" ? v.trim().slice(0, 20) : "";
+  return typeof v === "string" ? v.trim().slice(0, 24) : "";
+}
+
+function readTime(v: unknown): string | undefined {
+  const raw = typeof v === "string" ? v.trim() : "";
+  return parseBirthTime(raw) ? raw : undefined;
+}
+
+function readWorry(v: unknown): string | undefined {
+  return typeof v === "string" ? v.trim().slice(0, 240) || undefined : undefined;
 }
 
 function readLove(body: Record<string, unknown>): LoveInput | null {
   const birthDate = typeof body.birthDate === "string" ? body.birthDate.trim() : "";
-  return dayMasterFromDate(birthDate) ? { birthDate } : null;
+  if (!dayMasterFromDate(birthDate)) return null;
+  const orientation =
+    typeof body.orientation === "string" && ORIENTATIONS.has(body.orientation as GlobalOrientation)
+      ? (body.orientation as GlobalOrientation)
+      : undefined;
+  const loveStatus =
+    typeof body.loveStatus === "string" && LOVE_STATUSES.has(body.loveStatus as GlobalLoveStatus)
+      ? (body.loveStatus as GlobalLoveStatus)
+      : undefined;
+  const focus =
+    typeof body.focus === "string" && LOVE_FOCUSES.has(body.focus as GlobalLoveFocus)
+      ? (body.focus as GlobalLoveFocus)
+      : undefined;
+  return {
+    birthDate,
+    birthTime: readTime(body.birthTime),
+    name: readName(body.name) || undefined,
+    orientation,
+    loveStatus,
+    focus,
+    worry: readWorry(body.worry),
+  };
 }
 
 function readMatch(body: Record<string, unknown>): MatchInput | null {
@@ -61,6 +109,42 @@ function readMatch(body: Record<string, unknown>): MatchInput | null {
     me: { name: readName(me.name), birthDate: meDate },
     them: { name: readName(them.name), birthDate: themDate },
     relation,
+  };
+}
+
+function readEx(body: Record<string, unknown>): ExInput | null {
+  const birthDate = typeof body.birthDate === "string" ? body.birthDate.trim() : "";
+  if (!dayMasterFromDate(birthDate)) return null;
+  const stage =
+    typeof body.stage === "string" && EX_STAGES.has(body.stage as GlobalExStage)
+      ? (body.stage as GlobalExStage)
+      : "mixed";
+  const rawTheirDate = typeof body.theirBirthDate === "string" ? body.theirBirthDate.trim() : "";
+  const theirBirthDate = rawTheirDate && dayMasterFromDate(rawTheirDate) ? rawTheirDate : undefined;
+  return {
+    birthDate,
+    birthTime: readTime(body.birthTime),
+    name: readName(body.name) || undefined,
+    theirName: readName(body.theirName) || undefined,
+    theirBirthDate,
+    stage,
+    worry: readWorry(body.worry),
+  };
+}
+
+function readYear(body: Record<string, unknown>): YearInput | null {
+  const birthDate = typeof body.birthDate === "string" ? body.birthDate.trim() : "";
+  if (!dayMasterFromDate(birthDate)) return null;
+  const careerFocus =
+    typeof body.careerFocus === "string" && CAREER_FOCUSES.has(body.careerFocus as GlobalCareerFocus)
+      ? (body.careerFocus as GlobalCareerFocus)
+      : undefined;
+  return {
+    birthDate,
+    birthTime: readTime(body.birthTime),
+    name: readName(body.name) || undefined,
+    careerFocus,
+    worry: readWorry(body.worry),
   };
 }
 
@@ -94,6 +178,37 @@ function buildMatch(input: MatchInput, detail: MatchDetail) {
   };
 }
 
+function buildEx(input: ExInput, detail: ExDetail) {
+  const c = calculateEx(input);
+  return {
+    product: "ex" as const,
+    facts: {
+      theirName: input.theirName || "Them",
+      stage: input.stage,
+      dayMaster: c.love.dayMaster.name,
+      spousePalace: c.love.spousePalace.animal,
+      matchScore: c.match?.score ?? null,
+      matchGrade: c.match?.grade ?? null,
+    },
+    detail,
+  };
+}
+
+function buildYear(input: YearInput, detail: YearDetail) {
+  const c = calculateYear(input);
+  return {
+    product: "year" as const,
+    facts: {
+      dayMaster: c.dayMaster.name,
+      strength: c.pillars.strength,
+      favorable: c.pillars.favorableElements,
+      yearLabel: "2027 · Fire Goat (丁未)",
+      peakCount: c.peakMonths.length,
+    },
+    detail,
+  };
+}
+
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -102,7 +217,9 @@ export async function POST(req: NextRequest) {
     return bad("Please check what you entered.");
   }
 
-  const product = body.product === "love" || body.product === "match" ? body.product : null;
+  const product = typeof body.product === "string" && PRODUCTS.has(body.product as GlobalProductKey)
+    ? (body.product as GlobalProductKey)
+    : null;
   if (!product) return bad("Unknown reading.");
 
   const adminFree = body.admin === true;
@@ -113,9 +230,12 @@ export async function POST(req: NextRequest) {
   const supabase = createSupabaseAdminClient();
   if (!supabase) return bad("Something went wrong on our side. Please try again later.", 503);
 
+  const paymentRef = adminFree ? `admin:${crypto.randomUUID()}` : `global:${purchaseToken}`;
+  const orderCode = paymentRef.slice(-8).toUpperCase();
+
   const common = {
     supabase,
-    paymentRef: adminFree ? `admin:${crypto.randomUUID()}` : `global:${purchaseToken}`,
+    paymentRef,
     platform: adminFree ? ("admin" as const) : ("global" as const),
     amountWon: 0,
     verify: async () =>
@@ -125,30 +245,53 @@ export async function POST(req: NextRequest) {
   };
 
   try {
-    const outcome =
-      product === "love"
-        ? await fulfillProductOrder({
-            ...common,
-            product: "global_love",
-            input: readLove(body),
-            ownerKey: (i: LoveInput) => i.birthDate,
-            validate: (i: LoveInput) => void calculateLove(i),
-            generate: (i: LoveInput) => generateLove(calculateLove(i)),
-            build: buildLove,
-          })
-        : await fulfillProductOrder({
-            ...common,
-            product: "global_match",
-            input: readMatch(body),
-            ownerKey: (i: MatchInput) => `${i.me.birthDate}|${i.them.birthDate}`,
-            validate: (i: MatchInput) => void calculateGlobalMatch(i),
-            generate: (i: MatchInput) => generateMatch(i, calculateGlobalMatch(i)),
-            build: buildMatch,
-          });
+    let outcome;
+    if (product === "love") {
+      outcome = await fulfillProductOrder({
+        ...common,
+        product: "global_love",
+        input: readLove(body),
+        ownerKey: (i: LoveInput) => i.birthDate,
+        validate: (i: LoveInput) => void calculateLove(i),
+        generate: (i: LoveInput) => generateLove(calculateLove(i), i),
+        build: buildLove,
+      });
+    } else if (product === "match") {
+      outcome = await fulfillProductOrder({
+        ...common,
+        product: "global_match",
+        input: readMatch(body),
+        ownerKey: (i: MatchInput) => `${i.me.birthDate}|${i.them.birthDate}`,
+        validate: (i: MatchInput) => void calculateGlobalMatch(i),
+        generate: (i: MatchInput) => generateMatch(i, calculateGlobalMatch(i)),
+        build: buildMatch,
+      });
+    } else if (product === "ex") {
+      outcome = await fulfillProductOrder({
+        ...common,
+        product: "global_ex",
+        input: readEx(body),
+        ownerKey: (i: ExInput) => `${i.birthDate}|${i.theirBirthDate ?? ""}`,
+        validate: (i: ExInput) => void calculateEx(i),
+        generate: (i: ExInput) => generateEx(i, calculateEx(i)),
+        build: buildEx,
+      });
+    } else {
+      outcome = await fulfillProductOrder({
+        ...common,
+        product: "global_year",
+        input: readYear(body),
+        ownerKey: (i: YearInput) => i.birthDate,
+        validate: (i: YearInput) => void calculateYear(i),
+        generate: (i: YearInput) => generateYear(i, calculateYear(i)),
+        build: buildYear,
+      });
+    }
 
     if (!outcome.ok) return bad(english(outcome.message, outcome.status), outcome.status);
     const { ok: _ok, ...paid } = outcome;
-    return NextResponse.json({ success: true, ...paid });
+    void _ok;
+    return NextResponse.json({ success: true, orderCode, ...paid });
   } catch (error) {
     console.error("[global-reading] unexpected error", error);
     return bad("Something went wrong. Open it again in a moment and you won't be charged again.", 500);

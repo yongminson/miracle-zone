@@ -24,13 +24,14 @@ export default function SeolPrivacy() {
       <h2 className={S}>What we collect</h2>
       <ul className="list-disc space-y-2 pl-5">
         <li>
-          <b className="text-white">Free Day Master card:</b> your birth date is sent to our server to calculate your Day Master and is
-          not stored.
+          <b className="text-white">Free Day Master, Four Pillars &amp; Daily Whisper:</b> your birth date, optional birth time,
+          first name, and quiz selections are saved only in your device&apos;s local storage for convenience and sent to our server
+          solely to compute your chart and daily reading; they are not stored on our server.
         </li>
         <li>
-          <b className="text-white">Paid readings:</b> the birth dates, optional first names and relationship type you enter, the reading
-          we generate, and a Google Play purchase token. We keep these so you can reopen a reading you paid for without paying
-          again.
+          <b className="text-white">Paid readings &amp; My Readings Vault:</b> the birth date, optional birth time, first name,
+          love/career focus or short note, partner details (when provided), the 5-chapter reading we generate, and a Google Play
+          purchase token. We keep these so you can reopen a reading you paid for without paying again.
         </li>
         <li>
           <b className="text-white">Usage events:</b> which screens and buttons are used (for example &quot;story finished&quot; or

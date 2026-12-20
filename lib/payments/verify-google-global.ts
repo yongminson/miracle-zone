@@ -14,6 +14,8 @@ export const GLOBAL_PACKAGE_NAME = "kr.co.ymstudio.seol";
 export const GLOBAL_PRODUCT_IDS = {
   love: "global_love_reading",
   match: "global_match_reading",
+  ex: "global_ex_reading",
+  year: "global_year_reading",
 } as const;
 
 export type GlobalVerifyResult = { ok: true; orderId: string } | { ok: false; message: string; status?: number };

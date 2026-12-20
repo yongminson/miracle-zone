@@ -194,13 +194,99 @@ body {
     margin-top: 0px;
   }
 }
-/* Seol(글로벌) 이야기 그림 — 천천히 확대·이동해서 살아 있게. 움직임 줄이기 설정이면 멈춤 */
-@keyframes seol-drift-in { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.12) translate(-2%, -2%); } }
-@keyframes seol-drift-out { from { transform: scale(1.12) translate(2%, -1%); } to { transform: scale(1.02) translate(0, 0); } }
-@keyframes seol-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.seol-drift-in { animation: seol-drift-in 16s ease-in-out infinite alternate; }
-.seol-drift-out { animation: seol-drift-out 16s ease-in-out infinite alternate; }
-.seol-reveal { animation: seol-reveal 0.9s ease-out both; }
+/* Seol(글로벌) 움직이는 온보딩·모션·분위기 파티클. 움직임 줄이기 설정이면 전부 멈춤 */
+@keyframes seol-drift-in {
+  0% { transform: scale(1.03) translate3d(0, 0, 0); }
+  50% { transform: scale(1.11) translate3d(-1.8%, -1.5%, 0); }
+  100% { transform: scale(1.05) translate3d(1.2%, -0.8%, 0); }
+}
+@keyframes seol-drift-out {
+  0% { transform: scale(1.12) translate3d(1.6%, -1.2%, 0); }
+  50% { transform: scale(1.04) translate3d(-1%, 0.6%, 0); }
+  100% { transform: scale(1.09) translate3d(0.8%, -1.8%, 0); }
+}
+@keyframes seol-reveal {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes seol-fade-up {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes seol-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+@keyframes seol-pulse-glow {
+  0%, 100% { opacity: 0.45; transform: scale(0.97); }
+  50% { opacity: 0.92; transform: scale(1.05); }
+}
+@keyframes seol-shimmer {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(240%) skewX(-18deg); }
+}
+@keyframes seol-card-reveal {
+  0% { opacity: 0; transform: perspective(900px) rotateY(-10deg) translateY(18px) scale(0.95); filter: blur(6px); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes seol-rain-fall {
+  0% { transform: translate3d(0, -25vh, 0) rotate(12deg); opacity: 0; }
+  15% { opacity: 0.55; }
+  85% { opacity: 0.35; }
+  100% { transform: translate3d(-12vw, 115vh, 0) rotate(12deg); opacity: 0; }
+}
+@keyframes seol-ember-rise {
+  0% { transform: translate3d(0, 10vh, 0) scale(0.6); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.45; }
+  100% { transform: translate3d(18px, -78vh, 0) scale(1.25); opacity: 0; }
+}
+@keyframes seol-smoke-drift {
+  0% { transform: translate3d(-10px, 12%, 0) scale(0.92); opacity: 0; }
+  35% { opacity: 0.32; }
+  100% { transform: translate3d(26px, -42%, 0) scale(1.38); opacity: 0; }
+}
+@keyframes seol-progress-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.seol-drift-in { animation: seol-drift-in 18s ease-in-out infinite alternate; will-change: transform; }
+.seol-drift-out { animation: seol-drift-out 18s ease-in-out infinite alternate; will-change: transform; }
+.seol-reveal { animation: seol-reveal 0.75s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.seol-fade-up { animation: seol-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.seol-float { animation: seol-float 2.6s ease-in-out infinite; }
+.seol-pulse-glow { animation: seol-pulse-glow 3.2s ease-in-out infinite; }
+.seol-card-reveal { animation: seol-card-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.seol-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 243, 200, 0.28), transparent);
+  animation: seol-shimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.seol-rain-drop { animation: seol-rain-fall linear infinite; will-change: transform, opacity; }
+.seol-ember { animation: seol-ember-rise ease-out infinite; will-change: transform, opacity; }
+.seol-smoke { animation: seol-smoke-drift ease-out infinite; will-change: transform, opacity; }
+.seol-progress-fill { transform-origin: left center; animation: seol-progress-bar 6.2s linear forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .seol-drift-in, .seol-drift-out, .seol-reveal { animation: none; }
+  .seol-drift-in,
+  .seol-drift-out,
+  .seol-reveal,
+  .seol-fade-up,
+  .seol-float,
+  .seol-pulse-glow,
+  .seol-card-reveal,
+  .seol-rain-drop,
+  .seol-ember,
+  .seol-smoke,
+  .seol-progress-fill {
+    animation: none !important;
+  }
+  .seol-shimmer::after {
+    display: none;
+  }
 }

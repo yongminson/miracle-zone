@@ -13,7 +13,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * 토스는 지급 단계에서 1~3 만 하고(prepareProductOrder) 풀이는 결제가 끝난 뒤 화면이 따로 받는다.
  */
 
-export type PaidProduct = "match_deep" | "taekil" | "season_luck" | "kakao_mind" | "global_love" | "global_match";
+export type PaidProduct =
+  | "match_deep"
+  | "taekil"
+  | "season_luck"
+  | "kakao_mind"
+  | "global_love"
+  | "global_match"
+  | "global_ex"
+  | "global_year";
 
 export type ProductOrderOutcome<TPaid> = ({ ok: true; reopened: boolean } & TPaid) | { ok: false; status: number; message: string };
 
