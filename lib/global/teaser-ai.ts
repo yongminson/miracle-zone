@@ -14,7 +14,7 @@ import {
  * 6.2초 로딩 연출 동안 초저비용 고속 모델(FREE_MODEL)로
  * "이름·4기둥·십성·연애상태·속마음"까지 녹여낸 4비트 무료 티저 + 개인화 5챕터 훅을 실시간 생성한다.
  *
- * - 비용·남용 방어: IP당 시간당 15회 제한 + 5초 타임아웃
+ * - 비용·남용 방어: IP당 시간당 15회 제한 + 8초 타임아웃
  * - 장애·키 누락·초과 시: 결정론적 buildFreeTeaser() 로 즉시 무중단 폴백
  */
 
@@ -105,7 +105,8 @@ export async function generateFreeTeaserAI(
     .join("\n");
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  // 실측 약 4.9초라 5초면 대부분 폴백됨 → 8초 (라우트 maxDuration 20초 안)
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
     const openai = new OpenAI({ apiKey });

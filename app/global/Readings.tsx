@@ -164,12 +164,6 @@ const DEFAULT_PRICES: Record<GlobalProduct, string> = {
   year: "$9.99",
   match: "$7.99",
 };
-const ANCHOR_PRICES: Record<GlobalProduct, { regular: string; off: string }> = {
-  love: { regular: "$24.99", off: "60% OFF" },
-  ex: { regular: "$14.99", off: "53% OFF" },
-  year: { regular: "$24.99", off: "60% OFF" },
-  match: { regular: "$16.99", off: "53% OFF" },
-};
 
 const PENDING_KEY = "seol_pending_v1";
 const PURCHASES_KEY = "seol_purchases_v1";
@@ -779,18 +773,14 @@ export default function Readings({
         id="seol-paywall"
         className="overflow-hidden rounded-3xl border border-amber-300/40 bg-gradient-to-b from-[#1a1026] via-[#120a1d] to-[#0a0612] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
-              <Sparkles className="h-3.5 w-3.5" /> #1 Most Popular · Love Spoiler
-            </p>
-            <h3 className="mt-1 text-xl font-bold text-white">
-              {userContext.name ? `${userContext.name}'s 5-Chapter Love Reading` : "Seol's 5-Chapter Love Reading"}
-            </h3>
-          </div>
-          <span className="shrink-0 rounded-full bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-200 ring-1 ring-rose-400/40">
-            {ANCHOR_PRICES.love.off}
-          </span>
+        {/* 가짜 정가·할인율·"1위" 문구는 넣지 않는다(미국 기만 가격 규제·Play 정책) */}
+        <div>
+          <p className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
+            <Sparkles className="h-3.5 w-3.5" /> Love Spoiler
+          </p>
+          <h3 className="mt-1 text-xl font-bold text-white">
+            {userContext.name ? `${userContext.name}'s 5-Chapter Love Reading` : "Seol's 5-Chapter Love Reading"}
+          </h3>
         </div>
 
         {/* 결제 가치 명확 스펙 배지 */}
@@ -836,16 +826,9 @@ export default function Readings({
           })}
         </div>
 
-        {/* 가격 앵커링 */}
-        <div className="mt-4 rounded-2xl border border-amber-200/20 bg-white/[0.04] px-4 py-3">
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span>Full 5-Chapter Shrine Reading</span>
-            <span className="line-through">{ANCHOR_PRICES.love.regular}</span>
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-sm font-medium text-amber-100">First-Visit Shrine Offer</span>
-            <span className="text-2xl font-bold text-amber-200">{displayPrice("love")}</span>
-          </div>
+        <div className="mt-4 flex items-baseline justify-between rounded-2xl border border-amber-200/20 bg-white/[0.04] px-4 py-3">
+          <span className="text-sm font-medium text-amber-100">Full 5-Chapter Shrine Reading</span>
+          <span className="text-2xl font-bold text-amber-200">{displayPrice("love")}</span>
         </div>
 
         <button
@@ -937,10 +920,7 @@ export default function Readings({
               />
               <div className="flex items-center justify-between px-1 text-xs text-white/50">
                 <span>5-Chapter Ex &amp; Situationship Verdict</span>
-                <span>
-                  <span className="mr-1.5 line-through">{ANCHOR_PRICES.ex.regular}</span>
-                  <strong className="text-rose-200">{displayPrice("ex")}</strong>
-                </span>
+                <strong className="text-rose-200">{displayPrice("ex")}</strong>
               </div>
               <button
                 onClick={submitEx}
@@ -1014,10 +994,7 @@ export default function Readings({
               />
               <div className="flex items-center justify-between px-1 text-xs text-white/50">
                 <span>5-Chapter 2027 Blueprint + Month Map</span>
-                <span>
-                  <span className="mr-1.5 line-through">{ANCHOR_PRICES.year.regular}</span>
-                  <strong className="text-amber-200">{displayPrice("year")}</strong>
-                </span>
+                <strong className="text-amber-200">{displayPrice("year")}</strong>
               </div>
               <button
                 onClick={submitYear}
@@ -1104,10 +1081,7 @@ export default function Readings({
 
             <div className="flex items-center justify-between px-1 text-xs text-white/50">
               <span>5-Chapter Compatibility Report</span>
-              <span>
-                <span className="mr-1.5 line-through">{ANCHOR_PRICES.match.regular}</span>
-                <strong className="text-amber-200">{displayPrice("match")}</strong>
-              </span>
+              <strong className="text-amber-200">{displayPrice("match")}</strong>
             </div>
 
             <button

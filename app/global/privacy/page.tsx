@@ -25,8 +25,9 @@ export default function SeolPrivacy() {
       <ul className="list-disc space-y-2 pl-5">
         <li>
           <b className="text-white">Free Day Master, Four Pillars &amp; Daily Whisper:</b> your birth date, optional birth time,
-          first name, and quiz selections are saved only in your device&apos;s local storage for convenience and sent to our server
-          solely to compute your chart and daily reading; they are not stored on our server.
+          first name, quiz selections and optional short note are saved only in your device&apos;s local storage for convenience and sent to
+          our server to compute your chart and daily reading. To write your free preview, your chart, first name, quiz selections and
+          note are also sent to OpenAI. They are not stored on our server.
         </li>
         <li>
           <b className="text-white">Paid readings &amp; My Readings Vault:</b> the birth date, optional birth time, first name,
