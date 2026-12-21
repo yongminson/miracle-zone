@@ -300,7 +300,8 @@ export default function GlobalFlow({ availableVideos }: { availableVideos: Avail
     playBell();
     setLoadingPhase(0);
     setStage("loading");
-    void logEvent("global_birth_submit", { hasTime: Boolean(birthTime), orientation, loveStatus, focus });
+    // 끌리는 성별(orientation)은 민감 정보라 이용 기록에 남기지 않는다
+    void logEvent("global_birth_submit", { hasTime: Boolean(birthTime), loveStatus, focus });
 
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const minWaitMs = reduced ? 1200 : 6200;

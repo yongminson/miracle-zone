@@ -25,18 +25,19 @@ export default function SeolPrivacy() {
       <ul className="list-disc space-y-2 pl-5">
         <li>
           <b className="text-white">Free Day Master, Four Pillars &amp; Daily Whisper:</b> your birth date, optional birth time,
-          first name, quiz selections and optional short note are saved only in your device&apos;s local storage for convenience and sent to
+          first name, quiz selections (including who you are attracted to) and optional short note are saved only in your device&apos;s local storage for convenience and sent to
           our server to compute your chart and daily reading. To write your free preview, your chart, first name, quiz selections and
-          note are also sent to OpenAI. They are not stored on our server.
+          note are also sent to OpenAI. We do not store them on our server, except that your love status and question choices are
+          recorded as a usage event (see below).
         </li>
         <li>
           <b className="text-white">Paid readings &amp; My Readings Vault:</b> the birth date, optional birth time, first name,
-          love/career focus or short note, partner details (when provided), the 5-chapter reading we generate, and a Google Play
+          who you are attracted to, love/career focus or short note, partner details (when provided), the 5-chapter reading we generate, and a Google Play
           purchase token. We keep these so you can reopen a reading you paid for without paying again.
         </li>
         <li>
           <b className="text-white">Usage events:</b> which screens and buttons are used (for example &quot;story finished&quot; or
-          &quot;reading purchased&quot;), with a random ID stored on your device. This ID is not linked to your name, email or
+          &quot;reading purchased&quot;) and your love status and question choices, with a random ID stored on your device. This ID is not linked to your name, email or
           advertising ID.
         </li>
         <li>We do not collect your email, phone number, location, contacts, photos or advertising ID.</li>
