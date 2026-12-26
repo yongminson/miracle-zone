@@ -84,7 +84,8 @@ export function keyMonthsForPrompt(keys: NewYearKeyMonths, caution: number[] = [
  * - 남은 글이 핵심 달을 다 말하지 않으면 계산값 한 문장을 맨 앞에 붙인다. 조심할 달과 겹치는 달은 "무리하지 말 것"을 같이 적는다.
  * - avoid 는 조심할 달을 짚는 칸이라 조심할 달·핵심 달이 아닌 달을 말하는 문장만 뺀다.
  */
-const MONTH_RE = /(?<!\d)(1[0-2]|[1-9])월/g;
+// 정규식 lookbehind((?<=, (?<!)는 iOS 16.4 미만에서 파일 전체가 멈춰 화면 코드에 쓰지 않는다
+const MONTH_RE = /(1[0-2]|[1-9])월/g;
 const AREA_TOPICS: Record<string, NewYearKeyTopic> = { money: "money", love: "love", work: "work" };
 
 function monthsIn(s: string): number[] {
@@ -94,7 +95,8 @@ function monthsIn(s: string): number[] {
 /** 허용한 달만 말하는 문장만 남긴다 */
 function keepSentences(text: string, allowed: number[]): string {
   return text
-    .split(/(?<=[.!?。])\s+/)
+    .replace(/([.!?。])\s+/g, "$1\u0000")
+    .split("\u0000")
     .filter((s) => monthsIn(s).every((m) => allowed.includes(m)))
     .join(" ")
     .trim();
@@ -111,7 +113,7 @@ export function keyMonthsSentence(topic: NewYearKeyTopic, months: number[], caut
 
 /** 한 문장짜리 칸(할 일·피할 일)에서 문장을 다 뺐을 때 — 달 표현만 지운다("6월에는 감정적으로…" → "감정적으로…") */
 function dropMonthWords(text: string): string {
-  return text.replace(/(?<!\d)(1[0-2]|[1-9])월(에는|에도|에|은|는|과|와|·|,)?\s*/g, "").trim();
+  return text.replace(/(1[0-2]|[1-9])월(에는|에도|에|은|는|과|와|·|,)?\s*/g, "").trim();
 }
 
 export function alignAreasToKeyMonths<A extends { key: string; summary: string; doThis: string; avoid: string }>(

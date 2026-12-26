@@ -16,7 +16,7 @@ function chunks(text: string): string[] {
   let cur = "";
   // "병인(丙寅)"처럼 괄호 속 한자는 소리 내면 두 번 읽거나 중국어로 읽어서 뺀다
   const clean = text.replace(/\([^)]*[\u4e00-\u9fff][^)]*\)/g, "").replace(/\s+/g, " ");
-  for (const s of clean.split(/(?<=[.!?])\s/)) {
+  for (const s of clean.replace(/([.!?])\s/g, "$1\u0000").split("\u0000")) {
     if (cur && (cur + " " + s).length > 200) {
       out.push(cur);
       cur = s;

@@ -4787,6 +4787,7 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
           <p className="mt-2 text-center text-[13px] text-yellow-50/70 break-keep">
             위 번호와 같은 내 사주 기운에서, 실제 최근 30회 당첨번호에 자주 나온 번호를 더 많이 골라요. 광고 1번에 1세트, 볼 때마다 새 조합이에요.
           </p>
+          <p className="mt-1 text-center text-[13px] font-bold text-sky-200/90 break-keep">위 번호와는 다른 새 번호 6개가 나와요.</p>
           {adMode === "web" ? (
             installCta
           ) : (
