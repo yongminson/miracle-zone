@@ -62,6 +62,7 @@ import { WeekLuck } from "@/components/calendar/WeekLuck";
 import { AppInstallCta } from "@/components/app/AppInstallCta";
 import { VipReportCta } from "@/components/vip/VipReportCta";
 import { ReadAloudButton } from "@/components/ReadAloudButton";
+import { LottoMachine } from "@/components/lotto/LottoMachine";
 import { MatchDeep } from "@/components/match/MatchDeep";
 import { APP_GATED_MENU_IDS, useHiddenInApp } from "@/lib/app-product-gate";
 import { isPaidProductReturn } from "@/lib/paid/use-paid-product";
@@ -4503,9 +4504,12 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
   const [birthTime, setBirthTime] = useState("unknown");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SajuLottoResult | null>(null);
-  const [shown, setShown] = useState(0);
+  // 추첨기에서 나온 번호만 아래 줄에 켠다. 다 나오기 전엔 풀이도 숨긴다(번호가 먼저 보이지 않게)
+  const [drawn, setDrawn] = useState<number[]>([]);
+  const [drawing, setDrawing] = useState(false);
 
   const [premiumList, setPremiumList] = useState<SajuLottoResult[]>([]);
+  const [premiumDrawing, setPremiumDrawing] = useState(false);
   const [adBusy, setAdBusy] = useState<LottoAdFeature | null>(null);
   const [isIphone, setIsIphone] = useState(false);
   const [pushState, setPushState] = useState<"hidden" | "off" | "on" | "busy">("hidden");
@@ -4559,8 +4563,9 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
       void logEvent("tool_result", { tool: "lotto_saju" });
       setResult(data);
       setPremiumList([]);
-      setShown(0);
-      [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => setShown((v) => v + 1), (i + 1) * 350));
+      setPremiumDrawing(false);
+      setDrawn([]);
+      setDrawing(true);
     } catch (err) {
       alert(err instanceof Error ? err.message : "오류가 발생했어요.");
     } finally {
@@ -4596,6 +4601,7 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
     const data = await res.json();
     if (!res.ok) throw new Error(data.error ?? "번호를 만들지 못했어요.");
     setPremiumList((prev) => [data, ...prev].slice(0, 5));
+    setPremiumDrawing(true);
   };
 
   // 광고 보상 — 최신 상태를 쓰도록 매 렌더마다 갈아 끼운다
@@ -4672,8 +4678,8 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
     </div>
   );
 
-  const ball = (p: SajuLottoPick, i: number, animate: boolean) => (
-    <div key={p.number} className={`flex flex-col items-center gap-1 transition-all duration-300 ${!animate || i < shown ? "opacity-100 scale-100" : "opacity-0 scale-50"}`}>
+  const ball = (p: SajuLottoPick, visible: boolean) => (
+    <div key={p.number} className={`flex flex-col items-center gap-1 transition-all duration-300 ${visible ? "opacity-100 scale-100" : "opacity-0 scale-50"}`}>
       <div className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-inner ring-2 ring-black/20 sm:h-12 sm:w-12 sm:text-lg ${getLottoBallStyle(p.number)}`}>
         {p.number}
       </div>
@@ -4734,19 +4740,22 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
       </button>
 
       {result && (
-        <div className="mt-5 rounded-2xl border border-amber-700/30 bg-[#0f0f0f]/70 px-4 py-5">
+        <div className="mt-5 rounded-2xl border border-amber-700/30 bg-[#0f0f0f]/70 px-2 py-5 sm:px-4">
           <p className="text-center text-sm font-medium text-amber-200/90 break-keep">
             제{result.round}회 · {dm}월 {dd}일(토) 추첨용
           </p>
-          <div className="mt-4 flex flex-wrap items-start justify-center gap-1.5 sm:gap-3">
-            {result.picks.map((p, i) => ball(p, i, true))}
+          <div className="mt-4">
+            <LottoMachine numbers={result.numbers} onBall={(n) => setDrawn((prev) => [...prev, n])} onDone={() => setDrawing(false)} />
+          </div>
+          <div className="mt-1 flex flex-wrap items-start justify-center gap-1 sm:gap-3">
+            {result.picks.map((p) => ball(p, drawn.includes(p.number)))}
           </div>
           <div className="mt-3 flex justify-center gap-3 text-[11px] text-yellow-50/60">
             <span><span className="text-amber-300">●</span> 내 사주에 필요한 기운</span>
             <span><span className="text-sky-300">●</span> 추첨일 일진 기운</span>
           </div>
 
-
+          {!drawing && (<>
           <div className="mt-4 space-y-1.5 rounded-xl bg-white/5 px-4 py-3 text-[13px] leading-relaxed text-yellow-50/80">
             <p className="font-medium text-amber-200">왜 이 번호일까요?</p>
             {result.lines.map((line) => (
@@ -4768,10 +4777,11 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
               <span className="mt-1 block text-[11px] font-normal text-emerald-100/60">다른 날 아침엔 오늘의 운세 알림이 와요</span>
             </button>
           ) : null}
+          </>)}
         </div>
       )}
 
-      {result && (
+      {result && !drawing && (
         <div className="mt-5 rounded-2xl border border-sky-700/30 bg-[#0d1218]/80 px-2 py-5 sm:px-4">
           <p className="text-center text-base font-bold text-sky-200 break-keep">🎯 같은 사주로 실제 당첨 통계까지 넣은 번호</p>
           <p className="mt-2 text-center text-[13px] text-yellow-50/70 break-keep">
@@ -4783,16 +4793,21 @@ function SajuLottoCard({ adMode, watchAd }: { adMode: "web" | "app" | "toss"; wa
             <button
               type="button"
               onClick={() => requestAd("lotto_premium")}
-              disabled={!!adBusy}
+              disabled={!!adBusy || premiumDrawing}
               className="mt-4 w-full rounded-xl bg-gradient-to-r from-sky-400 to-cyan-500 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-sky-900/30 transition-all hover:from-sky-300 hover:to-cyan-400 disabled:opacity-60"
             >
               {adBusy === "lotto_premium" ? "광고 준비 중..." : "📺 광고 보고 고급 번호 더 받기"}
             </button>
           )}
-          {premiumList.map((pr, idx) => (
+          {premiumList.length > 0 && (
+            <div className="mt-4">
+              <LottoMachine numbers={premiumList[0].numbers} onDone={() => setPremiumDrawing(false)} />
+            </div>
+          )}
+          {premiumList.slice(premiumDrawing ? 1 : 0).map((pr, idx) => (
             <div key={`${pr.numbers.join("-")}-${idx}`} className="mt-4 rounded-xl border border-sky-800/30 bg-black/30 px-1 py-4 sm:px-3">
               <div className="flex flex-wrap items-start justify-center gap-1 sm:gap-3">
-                {pr.picks.map((p, i) => ball(p, i, false))}
+                {pr.picks.map((p) => ball(p, true))}
               </div>
               <div className="mt-3 space-y-1 text-[12px] leading-relaxed text-yellow-50/70">
                 {pr.picks.map((p) => (
@@ -4875,7 +4890,7 @@ function LottoTab({ isVisible, isApp = false }: { isVisible: boolean; isApp?: bo
     }
   }, [freeCount]);
 
-  const [visibleCount, setVisibleCount] = useState(0);
+  const [drawn, setDrawn] = useState<number[]>([]);
   const [showLottoProgressModal, setShowLottoProgressModal] = useState(false);
   const [lottoProgressStep, setLottoProgressStep] = useState(0);
   const [lottoProgressPct, setLottoProgressPct] = useState(0);
@@ -4996,12 +5011,10 @@ function LottoTab({ isVisible, isApp = false }: { isVisible: boolean; isApp?: bo
     if (isDrawing) return;
     supabase.rpc('increment_tab_click', { target_tab_id: 'lotto' }).then(({ error }) => { if(error) console.error('로또 에러:', error) });
     setIsDrawing(true);
-    setVisibleCount(0);
+    setDrawn([]);
     const numbers = generateLottoNumbers();
     setLottoHistory((prev) => [numbers, ...prev]);
     setFreeCount((c) => c - 1);
-    numbers.forEach((_, i) => { setTimeout(() => setVisibleCount((v) => v + 1), i * 450); });
-    setTimeout(() => setIsDrawing(false), numbers.length * 450 + 100);
   };
 
   // 10회권 묶음 결제 진행 함수
@@ -5118,11 +5131,8 @@ function LottoTab({ isVisible, isApp = false }: { isVisible: boolean; isApp?: bo
       setLottoProgressPct(100);
       setShowLottoProgressModal(false);
       setIsDrawing(true);
-      setVisibleCount(0);
+      setDrawn([]);
       setLottoHistory((prev) => [numbers, ...prev]);
-
-      numbers.forEach((_, i) => setTimeout(() => setVisibleCount((v) => v + 1), i * 450));
-      setTimeout(() => setIsDrawing(false), numbers.length * 450 + 100);
     } catch (err) {
       clearInterval(progressInterval);
       setShowLottoProgressModal(false);
@@ -5158,7 +5168,7 @@ function LottoTab({ isVisible, isApp = false }: { isVisible: boolean; isApp?: bo
   };
 
   const currentSet = lottoHistory[0] ?? [];
-  const displayHistory = lottoHistory.slice(0, 5);
+  const displayHistory = lottoHistory.slice(isDrawing ? 1 : 0, 5); // 추첨 중인 번호는 다 나온 뒤에 이력에 올린다
 
   return (
     <div role="tabpanel" aria-hidden={!isVisible} className={isVisible ? "relative w-full overflow-x-hidden" : "hidden"}>
@@ -5233,14 +5243,15 @@ function LottoTab({ isVisible, isApp = false }: { isVisible: boolean; isApp?: bo
             <p className="mt-2 text-sm text-yellow-50/70">가볍게 무작위 번호를 뽑아요. 하루 3번 무료예요.</p>
           </div>
 
-          <div className="rounded-2xl border border-yellow-800/20 bg-[#0f0f0f]/70 px-4 py-6">
+          <div className="rounded-2xl border border-yellow-800/20 bg-[#0f0f0f]/70 px-1 py-6 sm:px-4">
             <p className="mb-4 text-center text-sm font-medium tracking-wide text-yellow-200/80">이번에 추출된 번호</p>
-            <div className="flex min-h-[100px] flex-wrap items-center justify-center gap-5">
+            <LottoMachine numbers={lottoHistory[0] ?? null} onBall={(n) => setDrawn((prev) => [...prev, n])} onDone={() => setIsDrawing(false)} />
+            <div className="flex min-h-[56px] flex-wrap items-center justify-center gap-1 sm:gap-3">
               {currentSet.length === 0 ? (
-                <p className="text-sm text-yellow-50/45">아직 생성된 번호가 없습니다. 아래 버튼을 눌러 시작하세요.</p>
+                <p className="text-sm text-yellow-50/45">아래 버튼을 누르면 추첨기가 돌아가요.</p>
               ) : (
                 currentSet.map((num, i) => (
-                  <div key={`current-${num}-${i}`} className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-xl font-bold shadow-inner ring-2 ring-black/20 ${getLottoBallStyle(num)} ${i < visibleCount ? "animate-[lotto-ball-bounce_0.5s_ease-out_forwards]" : "opacity-0 scale-0"}`}>
+                  <div key={`current-${num}-${i}`} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold shadow-inner ring-2 ring-black/20 sm:h-14 sm:w-14 sm:text-xl ${getLottoBallStyle(num)} ${drawn.includes(num) ? "animate-[lotto-ball-bounce_0.5s_ease-out_forwards]" : "opacity-0 scale-0"}`}>
                     {num}
                   </div>
                 ))
